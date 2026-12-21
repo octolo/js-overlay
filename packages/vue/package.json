@@ -1,6 +1,6 @@
 {
   "name": "@octolo/js-overlay-vue",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Vue wrapper for js-overlay.",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "dist"
   ],
   "dependencies": {
-    "@octolo/js-overlay": "^0.6.1"
+    "@octolo/js-overlay": "^0.7.0"
   },
   "peerDependencies": {
     "vue": ">=3.4"
