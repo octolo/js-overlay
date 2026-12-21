@@ -1,6 +1,6 @@
 import { applyItemStyle, applyOverlaySpacing } from "../../core/appearance.ts";
 import { createContentRow } from "../../core/content-row.ts";
-import { createLayoutElement } from "../../layout.ts";
+import { createLayoutElement } from "../../core/layout.ts";
 import type { ContentRow, TooltipOptions } from "../../types.ts";
 
 export function appendTooltipContent(

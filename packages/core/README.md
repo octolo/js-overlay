@@ -1,13 +1,13 @@
 # js-overlay
 
-Vanilla TypeScript core for the context menu, with no framework dependencies.
+Vanilla TypeScript core for menus, tooltips, popovers, dialogs, notifications and spotlights, with no framework dependencies.
 The React, Vue and Web Component wrappers build on this API.
 
 ## Shared appearance types
 
-Menus, dropdown menus, tooltips, popovers, dialogs, drawers, alert dialogs, and
-lightboxes, toasts, and snackbars share the `theme`, `size`, `colorScheme`, and
-`radius` options through `OverlayAppearanceOptions`. Use `OverlayTheme`,
+Menus, dropdown menus, tooltips, popovers, dialogs, drawers, alert dialogs,
+lightboxes, toasts, snackbars, and spotlights share the `theme`, `size`,
+`colorScheme`, and `radius` options through `OverlayAppearanceOptions`. Use `OverlayTheme`,
 `OverlaySize`, and `OverlayColorScheme` when defining APIs for additional
 overlay primitives.
 The existing `MenuTheme`, `MenuSize`, and `ColorScheme` names remain available
@@ -35,10 +35,12 @@ and separately mounted overlays remain independent of this content clipping.
 
 ## Layout helpers
 
-`createRow` and `createBlock` create lightweight DOM containers for composing
-overlay content. A row uses flex by default; `columns` switches it to a
-responsive CSS grid. A block arranges its children vertically. Pass existing
-DOM nodes as children; no HTML strings are interpreted. Rows and blocks add no
+`createRow` and `createBlock` create empty layout containers. Pass existing
+DOM nodes as children. `createContentRow` and `createContentBlock` render
+structured overlay content from labels, icons, badges and nested items.
+A row uses flex by default; `columns` switches it to a
+responsive CSS grid. A block arranges its children vertically. No HTML strings
+are interpreted. Rows and blocks add no
 spacing between their children by default.
 
 ```js
@@ -504,6 +506,49 @@ const hoverCard = createHoverCard(
 Both delays are non-negative finite numbers and default to 300 ms and 150 ms,
 respectively. The trigger's click opens the card without toggling it closed.
 The supplied content is restored to its original DOM position on destroy.
+
+## Spotlight
+
+`createSpotlight` highlights one element by dimming or greying the rest of the
+page, leaving the target visible and clickable. An optional help bubble can
+point at the target, for example to say "Click here". The spotlight opens
+immediately, closes after four seconds by default, and also closes on Escape,
+a backdrop press, or a click on the highlighted target.
+
+```js
+import { createSpotlight } from "@octolo/js-overlay";
+import "@octolo/js-overlay/base.css";
+import "@octolo/js-overlay/themes/default.css";
+
+const spotlight = createSpotlight(
+  document.querySelector("#save"),
+  "Cliquez ici",
+  {
+    duration: 4000,
+    backdrop: "darken", // or "gray"
+    highlightPadding: 8
+  }
+);
+
+// Keep it open until dismissed, or highlight without a bubble:
+// createSpotlight(target, { duration: 0 });
+
+spotlight.close();
+spotlight.open();
+spotlight.destroy();
+```
+
+`duration` is in milliseconds; `0` keeps the spotlight open. Hovering or
+focusing the help bubble pauses the timer. `backdrop: "darken"` shades the
+page; `"gray"` desaturates it, or greys it when `backdrop-filter` is missing.
+`highlightPadding` is the extra space around the target, in pixels. The bubble
+reuses tooltip placement, appearance, and the default `bottom`/`top` order.
+The ring follows the target radius, and the shade and ring follow the overlay
+theme. While open, the rest of the page is inert and the hole tracks the
+target. Set `closeOnTargetClick`, `closeOnBackdrop`, or `closeOnEscape` to
+`false` to keep those dismissals from closing it.
+The click that opens the spotlight does not count as a target click.
+Only one spotlight is active in a document at a time.
 
 ## Tooltip
 

@@ -87,10 +87,12 @@ export interface ContextMenuTriggerProps {
   children?: ReactNode;
 }
 
+const defaultOpenEvents = ["contextmenu"];
+
 export function ContextMenuTrigger({
   items,
   data,
-  openEvents = ["contextmenu"],
+  openEvents = defaultOpenEvents,
   options,
   className,
   style,

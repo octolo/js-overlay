@@ -1,10 +1,11 @@
-export { createContextMenu } from "./primitives/menu/menu.ts";
+export { createContextMenu } from "./primitives/menu/context-menu.ts";
 export { createDropdownMenu } from "./primitives/menu/dropdown-menu.ts";
 export { createContextMenuDiscovery } from "./primitives/menu/context-menu-discovery.ts";
 export { createTooltip } from "./primitives/tooltip/tooltip.ts";
 export { createTooltipDiscovery } from "./primitives/tooltip/tooltip-discovery.ts";
 export { createPopover } from "./primitives/popover/popover.ts";
 export { createHoverCard } from "./primitives/popover/hover-card.ts";
+export { createSpotlight } from "./primitives/spotlight/spotlight.ts";
 export { createDialog } from "./primitives/modal/dialog.ts";
 export { createAlertDialog } from "./primitives/modal/alert-dialog.ts";
 export { createDrawer } from "./primitives/modal/drawer.ts";
@@ -12,7 +13,7 @@ export { createLightbox } from "./primitives/modal/lightbox.ts";
 export { createToast } from "./primitives/notifications/toast.ts";
 export { createSnackbar } from "./primitives/notifications/snackbar.ts";
 export { createMoveInteraction } from "./interactions/move.ts";
-export { createBlock, createRow, destroyContent } from "./layout.ts";
+export { createBlock, createRow, destroyContent } from "./core/layout.ts";
 export { createContentBlock, createContentRow } from "./core/content-row.ts";
 export {
   DEFAULT_CLASS_NAMES,
@@ -22,6 +23,8 @@ export {
   resolveAction,
   resolveIcon
 } from "./core/dom.ts";
+export { resolveOverlayMount } from "./core/overlay.ts";
+export { sanitizeHref, sanitizeLinkTarget } from "./core/href.ts";
 export type {
   AttachOptions,
   AlertDialog,
@@ -91,6 +94,9 @@ export type {
   PopoverOptions,
   HoverCard,
   HoverCardOptions,
+  Spotlight,
+  SpotlightBackdrop,
+  SpotlightOptions,
   RowOptions,
   RowIcon,
   PublicRowIcon,

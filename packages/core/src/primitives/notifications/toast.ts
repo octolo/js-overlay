@@ -5,7 +5,7 @@ import {
   validateRadius
 } from "../../core/appearance.ts";
 import { createContentRow, createRowAction } from "../../core/content-row.ts";
-import { destroyContent } from "../../layout.ts";
+import { destroyContent } from "../../core/layout.ts";
 import type {
   ContentRow,
   OverlayColorScheme,

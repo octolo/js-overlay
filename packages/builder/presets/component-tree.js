@@ -123,6 +123,23 @@ function mountComponentPlayground(
           };
         }
         return api.createSnackbar(entry.items[0], options);
+      case "spotlight":
+        return api.createSpotlight(
+          trigger,
+          entry.items[0] ?? { label: entry.title },
+          {
+            duration: 0,
+            ...options,
+            onOpenChange(open) {
+              options.onOpenChange?.(open);
+              if (open) return;
+              const dispose = active.get("spotlight");
+              if (!dispose) return;
+              active.delete("spotlight");
+              dispose();
+            }
+          }
+        );
       default:
         return createComposedComponent(entry, trigger, options);
     }
@@ -265,19 +282,30 @@ function mountComponentPlayground(
     };
   }
 
+  function isOpenSpotlightClick(event, kind) {
+    return kind === "spotlight" &&
+      event.type === "click" &&
+      Boolean(document.querySelector(".jso-spotlight-layer:not([hidden])"));
+  }
+
   function activate(event) {
     if (event.target.closest(".demo-framework-preview")) return;
     const trigger = event.target.closest("[data-workspace-kind]");
     if (!trigger || !triggers.contains(trigger)) return;
     const kind = trigger.dataset.workspaceKind;
+    if (isOpenSpotlightClick(event, kind)) return;
     const matches = components.filter((entry) => entry.kind === kind);
     const index = (cursors.get(kind) ?? 0) % matches.length;
     const entry = matches[index];
     if (event.type === "click") cursors.set(kind, (index + 1) % matches.length);
     active.get(kind)?.();
     active.delete(kind);
+    mountActiveComponent(entry, trigger, kind, index, matches.length, event.type === "click");
+  }
+
+  function mountActiveComponent(entry, trigger, kind, index, total, clicked) {
     try {
-      const instance = createComponent(entry, trigger, event.type === "click");
+      const instance = createComponent(entry, trigger, clicked);
       if (instance.element) {
         instance.element.dataset.workspaceInstance = entry.id;
         instance.element.addEventListener("jso:row-action", ({ detail }) => {
@@ -288,7 +316,7 @@ function mountComponentPlayground(
       }
       active.set(kind, () => instance.destroy());
       trigger.dataset.workspaceCurrent = entry.id;
-      feedback.textContent = `${entry.title} (${index + 1}/${matches.length})`;
+      feedback.textContent = `${entry.title} (${index + 1}/${total})`;
       errorOutput.textContent = "";
     } catch (error) {
       errorOutput.textContent = error instanceof Error ? error.message : String(error);
@@ -439,7 +467,14 @@ function renderComponentTree({
   ];
   const storageKey = `jso-demo-preset:${initialPreset.id}`;
   const saved = reset ? null : localStorage.getItem(storageKey);
-  const entries = saved === null ? [createEntry(initialPreset)] : JSON.parse(saved);
+  let entries = [createEntry(initialPreset)];
+  if (saved !== null) {
+    try {
+      entries = JSON.parse(saved);
+    } catch {
+      entries = [createEntry(initialPreset)];
+    }
+  }
   const kinds = new Set(rootCatalog.map(({ id }) => id));
   if (!Array.isArray(entries) || entries.some((entry) =>
     !entry || typeof entry.id !== "string" ||
@@ -595,7 +630,7 @@ function renderComponentTree({
     host.dataset.workspaceId = entry.id;
     host.dataset.workspaceNodeKind = entry.kind;
     list.append(host);
-    const row = ["row", "tooltip", "tooltip-discovery", "toast", "snackbar"]
+    const row = ["row", "tooltip", "tooltip-discovery", "toast", "snackbar", "spotlight"]
       .includes(entry.kind);
     const builder = globalThis.JSOverlayBuilder.createOverlayBuilder(
       host, entry.items, {

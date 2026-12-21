@@ -13,9 +13,20 @@ interface ModalManager {
   stack: HTMLElement[];
   inert: Map<HTMLElement, InertSnapshot>;
   overflow: OverflowSnapshot[];
+  observer?: MutationObserver;
 }
 
 const managers = new WeakMap<Document, ModalManager>();
+
+function staysInteractive(
+  child: HTMLElement,
+  topmost: HTMLElement | undefined
+): boolean {
+  if (child === topmost) return true;
+  return child.classList.contains("jso-context-menu")
+    || child.classList.contains("jso-toast-region")
+    || child.classList.contains("jso-spotlight-layer");
+}
 
 function createManager(doc: Document): ModalManager {
   const elements = [doc.documentElement, doc.body];
@@ -30,6 +41,11 @@ function createManager(doc: Document): ModalManager {
   };
   for (const element of elements) {
     element.style.setProperty("overflow", "hidden");
+  }
+  const Observer = doc.defaultView?.MutationObserver;
+  if (Observer) {
+    manager.observer = new Observer(() => updateInert(doc, manager));
+    manager.observer.observe(doc.body, { childList: true });
   }
   managers.set(doc, manager);
   return manager;
@@ -48,12 +64,13 @@ function updateInert(doc: Document, manager: ModalManager): void {
     } else if (child.inert !== snapshot.managed) {
       snapshot.value = child.inert;
     }
-    snapshot.managed = child !== topmost;
+    snapshot.managed = !staysInteractive(child, topmost);
     child.inert = snapshot.managed;
   }
 }
 
 function restoreManager(doc: Document, manager: ModalManager): void {
+  manager.observer?.disconnect();
   for (const [element, snapshot] of manager.inert) {
     if (element.inert === snapshot.managed) {
       element.inert = snapshot.value;

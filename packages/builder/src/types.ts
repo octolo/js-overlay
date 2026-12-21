@@ -81,10 +81,12 @@ export type EditableCommand =
   | EditableSeparator
   | EditableBlock;
 
-export interface ContextMenuBuilderTheme {
+export interface OverlayBuilderTheme {
   value: string;
   label: string;
 }
+
+export type ContextMenuBuilderTheme = OverlayBuilderTheme;
 
 /** Appearance edited on one element from the Options tab. */
 export interface AppearanceOverrides {
@@ -96,7 +98,7 @@ export interface AppearanceOverrides {
   itemStyle?: MenuItemStyle;
 }
 
-export interface ContextMenuBuilderOptions {
+export interface OverlayBuilderOptions {
   /** Create the internal preview; disable when an external playground owns it. */
   preview?: boolean;
   /** Edit one content row or a composition of rows/blocks without a menu preview. */
@@ -111,7 +113,7 @@ export interface ContextMenuBuilderOptions {
   closeOnMouseLeave?: boolean;
   transformPreviewItems?: (items: MenuItem[], menu: ContextMenu) => MenuItem[];
   itemStyle?: MenuItemStyle;
-  themes?: ContextMenuBuilderTheme[];
+  themes?: OverlayBuilderTheme[];
   theme?: MenuTheme | string;
   size?: MenuSize;
   radius?: string;
@@ -138,7 +140,9 @@ export type BuilderAddKind =
   | "separator"
   | "block";
 
-export interface ContextMenuBuilder {
+export type ContextMenuBuilderOptions = OverlayBuilderOptions;
+
+export interface OverlayBuilder {
   getItems(): PublicMenuItem[];
   /** Appearance stored on the component, separate from every child. */
   getRootAppearance(): ElementAppearance;
@@ -160,7 +164,9 @@ export interface ContextMenuBuilder {
   destroy(): void;
 }
 
-export interface ContentBuilder extends Omit<ContextMenuBuilder, "getItems" | "setItems"> {
+export type ContextMenuBuilder = OverlayBuilder;
+
+export interface ContentBuilder extends Omit<OverlayBuilder, "getItems" | "setItems"> {
   getItems(): PublicContentItem[];
   setItems(items: PublicContentItem[]): void;
 }

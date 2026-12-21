@@ -38,6 +38,7 @@ test("opens as an accessible anchored dialog and closes on Escape", async ({ pag
   await expect(trigger).toHaveAttribute("aria-controls", /existing-panel jso-popover-/);
   await expect(popover).toBeFocused();
   await expect(popover).toHaveAttribute("data-jso-position", "bottom-left");
+  await expect(popover).toHaveAttribute("aria-modal", "false");
 
   await page.keyboard.press("Tab");
   await expect(page.locator("#inside")).toBeFocused();

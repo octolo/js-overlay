@@ -14,15 +14,19 @@ import {
   writeLabel
 } from "../../core/content-row.ts";
 import {
-  isRtlElement,
   mergeClassNames,
-  positionRoot,
-  positionSubMenu,
   resolveAction
 } from "../../core/dom.ts";
+import { sanitizeHref, sanitizeLinkTarget } from "../../core/href.ts";
+import {
+  isRtlElement,
+  positionRoot,
+  positionSubMenu
+} from "../../core/menu-position.ts";
+import { resolveOverlayMount } from "../../core/overlay.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
 import { normalizePositions } from "../../core/positioning.ts";
-import { applyLayoutSpacing } from "../../layout.ts";
+import { applyLayoutSpacing } from "../../core/layout.ts";
 import type {
   AttachOptions,
   ColorScheme,
@@ -64,21 +68,19 @@ function assertScrollLines(lines: number): void {
   }
 }
 
-function sanitizeHref(value: string): string | null {
-  const text = value.trim();
-  if (!text || /^[\u0000-\u0020]*(javascript|vbscript|data):/i.test(text)) return null;
-  return text;
-}
-
-function followHref(href: string, target?: string): void {
+function followHref(
+  href: string,
+  target: string | undefined,
+  view: Window | null
+): void {
   const url = sanitizeHref(href);
-  if (!url) return;
-  const destination = target && target !== "_self" ? target : "_self";
+  if (!url || !view) return;
+  const destination = sanitizeLinkTarget(target);
   if (destination !== "_self") {
-    window.open(url, destination, "noopener,noreferrer");
+    view.open(url, destination, "noopener,noreferrer");
     return;
   }
-  if (typeof window.location?.assign === "function") window.location.assign(url);
+  if (typeof view.location?.assign === "function") view.location.assign(url);
 }
 
 function throwCleanupErrors(errors: unknown[], message: string): void {
@@ -104,6 +106,8 @@ class ContextMenuImpl implements ContextMenu {
   readonly #closeOnOutside: boolean;
   readonly #onOpenChange: ContextMenuOptions["onOpenChange"];
   readonly #positions: TooltipPosition[];
+  readonly #doc: Document;
+  readonly #explicitMount: boolean;
   #theme: MenuTheme;
   #size: MenuSize;
   #radius: string | undefined;
@@ -125,6 +129,18 @@ class ContextMenuImpl implements ContextMenu {
   #typeaheadTimer: ReturnType<typeof setTimeout> | undefined;
   #documentClosers = new Set<{ type: string; handler: EventListener }>();
   #unregisterOverlay: (() => void) | undefined;
+  #mount: HTMLElement;
+  #destroyed = false;
+  #attachUnbinds = new Set<() => void>();
+  #viewportBound = false;
+  #lastOpen:
+    | {
+        event: MouseEvent;
+        anchor: HTMLElement | undefined;
+        offset: number | undefined;
+        positions: readonly TooltipPosition[] | undefined;
+      }
+    | undefined;
   #pointer: { x: number; y: number } | null = null;
   #velocity: { x: number; y: number; dx: number; dy: number; at: number } | null = null;
   #subTimers = new Map<HTMLLIElement, ReturnType<typeof setTimeout>>();
@@ -146,7 +162,9 @@ class ContextMenuImpl implements ContextMenu {
     this.#size = options.size ?? "normal";
     this.#colorScheme = options.colorScheme ?? "auto";
     this.#itemStyle = options.itemStyle;
-    this.element = document.createElement("ul");
+    this.#explicitMount = options.mount !== undefined;
+    this.#doc = options.mount?.ownerDocument ?? document;
+    this.element = this.#doc.createElement("ul");
     this.setRadius(options.radius);
     applyOverlaySpacing(this.element, options);
     this.element.className = this.#classes.root;
@@ -180,8 +198,10 @@ class ContextMenuImpl implements ContextMenu {
       this.#pointer = { x: event.clientX, y: event.clientY };
     }, true);
     this.#paint(this.element);
-    const mount = options.mount ?? document.body;
-    mount.appendChild(this.element);
+    const mount = options.mount ?? this.#doc.body;
+    if (!mount) throw new TypeError("Context menu requires a document body");
+    this.#mount = mount;
+    this.#mount.appendChild(this.element);
 
     if (this.#closeOnMouseLeave) {
       this.element.addEventListener("pointerleave", (event: PointerEvent) => {
@@ -197,12 +217,14 @@ class ContextMenuImpl implements ContextMenu {
   }
 
   setTheme(theme: MenuTheme): void {
+    this.#ensureAlive();
     this.#theme = theme;
     this.#paint(this.element);
     this.#paintSubs();
   }
 
   setSize(size: MenuSize): void {
+    this.#ensureAlive();
     this.#size = size;
     this.#paint(this.element);
     this.#paintSubs();
@@ -210,6 +232,7 @@ class ContextMenuImpl implements ContextMenu {
   }
 
   setRadius(radius?: string): void {
+    this.#ensureAlive();
     validateRadius(radius);
     this.#radius = radius;
     for (const node of [this.element, ...this.element.querySelectorAll<HTMLElement>(`.${this.#classes.root}`)]) {
@@ -219,6 +242,7 @@ class ContextMenuImpl implements ContextMenu {
   }
 
   setColorScheme(scheme: ColorScheme): void {
+    this.#ensureAlive();
     this.#colorScheme = scheme;
     this.#paint(this.element);
     this.#paintSubs();
@@ -251,6 +275,7 @@ class ContextMenuImpl implements ContextMenu {
     const menuResult = Array.isArray(result)
       ? data === undefined ? result : { items: result, data }
       : result;
+    this.#ensureAlive();
     this.#requestOpen(event, menuResult, true, undefined, 0, options);
   }
 
@@ -268,17 +293,24 @@ class ContextMenuImpl implements ContextMenu {
     const wasOpen = this.isOpen();
     if (!wasOpen) {
       this.#returnFocus =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
+        this.#doc.activeElement instanceof HTMLElement
+          ? this.#doc.activeElement
           : null;
     }
     this.#data = data;
     this.#currentItems = items;
     this.#menuConfig = options?.menu ?? items;
     this.#triggerTarget = options?.target ?? this.#eventTarget(event);
+    this.#placeElement();
     this.#render(items);
     this.element.hidden = false;
     this.element.classList.add(this.#classes.active);
+    this.#lastOpen = {
+      event,
+      anchor,
+      offset,
+      positions: options?.position ?? this.#positions
+    };
     positionRoot(
       this.element,
       event,
@@ -286,6 +318,7 @@ class ContextMenuImpl implements ContextMenu {
       offset,
       options?.position ?? this.#positions
     );
+    this.#bindViewport();
     this.#limitScrollZones(this.element);
     this.#focusFirst(this.element);
     this.#unregisterOverlay?.();
@@ -311,8 +344,10 @@ class ContextMenuImpl implements ContextMenu {
     this.#openGeneration += 1;
     this.#unregisterOverlay?.();
     this.#unregisterOverlay = undefined;
+    this.#unbindViewport();
+    this.#lastOpen = undefined;
     this.#clearSubTimers();
-    const activeElement = document.activeElement;
+    const activeElement = this.#doc.activeElement;
     const shouldRestoreFocus =
       activeElement instanceof HTMLElement &&
       this.element.contains(activeElement);
@@ -340,6 +375,10 @@ class ContextMenuImpl implements ContextMenu {
   }
 
   destroy(): void {
+    if (this.#destroyed) return;
+    this.#destroyed = true;
+    for (const unbind of [...this.#attachUnbinds]) unbind();
+    this.#attachUnbinds.clear();
     this.#clearDocumentClosers();
     try {
       this.close();
@@ -353,6 +392,7 @@ class ContextMenuImpl implements ContextMenu {
     getItems: (event: MouseEvent) => MenuItemsResult | Promise<MenuItemsResult>,
     options: AttachOptions = {}
   ): () => void {
+    this.#ensureAlive();
     const openEvents = options.openEvents ?? ["contextmenu"];
     const closeEvents = options.closeEvents ?? ["click"];
     const preventDefault = options.preventDefault !== false;
@@ -449,13 +489,13 @@ class ContextMenuImpl implements ContextMenu {
     const onClose = () => this.close();
     const closers: Array<{ type: string; handler: EventListener }> = [];
     for (const type of closeEvents) {
-      document.addEventListener(type, onClose);
+      this.#doc.addEventListener(type, onClose);
       const closer = { type, handler: onClose };
       closers.push(closer);
       this.#documentClosers.add(closer);
     }
 
-    return () => {
+    const unbind = () => {
       for (const type of openEvents) {
         target.removeEventListener(type, onOpen);
       }
@@ -470,17 +510,61 @@ class ContextMenuImpl implements ContextMenu {
         target.removeEventListener("click", onClickAfterLongPress);
       }
       for (const closer of closers) {
-        document.removeEventListener(closer.type, closer.handler);
+        this.#doc.removeEventListener(closer.type, closer.handler);
         this.#documentClosers.delete(closer);
       }
+      this.#attachUnbinds.delete(unbind);
     };
+    this.#attachUnbinds.add(unbind);
+    return unbind;
   }
 
   #clearDocumentClosers(): void {
     for (const { type, handler } of this.#documentClosers) {
-      document.removeEventListener(type, handler);
+      this.#doc.removeEventListener(type, handler);
     }
     this.#documentClosers.clear();
+  }
+
+  #ensureAlive(): void {
+    if (this.#destroyed) throw new Error("Context menu has been destroyed");
+  }
+
+  #placeElement(): void {
+    const mount = this.#explicitMount
+      ? this.#mount
+      : resolveOverlayMount(this.#triggerTarget ?? this.element, undefined);
+    if (this.element.parentElement !== mount) mount.appendChild(this.element);
+  }
+
+  #onViewportChange = (event: Event): void => {
+    if (!this.isOpen() || !this.#lastOpen) return;
+    if (event.target instanceof Node && this.element.contains(event.target)) return;
+    positionRoot(
+      this.element,
+      this.#lastOpen.event,
+      this.#lastOpen.anchor,
+      this.#lastOpen.offset,
+      this.#lastOpen.positions
+    );
+    this.#limitScrollZones(this.element);
+  };
+
+  #bindViewport(): void {
+    if (this.#viewportBound) return;
+    const view = this.#doc.defaultView;
+    if (!view || typeof view.addEventListener !== "function") return;
+    view.addEventListener("resize", this.#onViewportChange);
+    view.addEventListener("scroll", this.#onViewportChange, true);
+    this.#viewportBound = true;
+  }
+
+  #unbindViewport(): void {
+    if (!this.#viewportBound) return;
+    const view = this.#doc.defaultView;
+    view?.removeEventListener("resize", this.#onViewportChange);
+    view?.removeEventListener("scroll", this.#onViewportChange, true);
+    this.#viewportBound = false;
   }
 
   #render(items: MenuItem[]): void {
@@ -527,7 +611,7 @@ class ContextMenuImpl implements ContextMenu {
     item: MenuItem,
     cleanups: Array<() => void> = this.#customCleanups
   ): HTMLLIElement {
-    const li = document.createElement("li");
+    const li = this.#doc.createElement("li");
     if (item.type === "block") {
       this.#createBlock(li, item, cleanups);
     } else if (item.type === "custom") {
@@ -556,7 +640,7 @@ class ContextMenuImpl implements ContextMenu {
   ): void {
     const role = this.#initializeCommand(li, item);
     const prefix = this.#createPrefix(li, item);
-    const label = document.createElement("label");
+    const label = this.#doc.createElement("label");
     label.className = this.#classes.label;
     writeLabel(label, item.label, item.detail);
     const icons = rowIcons(item);
@@ -624,7 +708,7 @@ class ContextMenuImpl implements ContextMenu {
   ): HTMLSpanElement | null {
     const shortcut =
       this.#showShortcuts && item.shortcut
-        ? document.createElement("span")
+        ? this.#doc.createElement("span")
         : null;
     if (shortcut) {
       shortcut.className = "jso-shortcut";
@@ -663,7 +747,7 @@ class ContextMenuImpl implements ContextMenu {
     li.className = "jso-block";
     li.dataset.jsoBlock = "true";
     li.setAttribute("role", "group");
-    const viewport = document.createElement("ul");
+    const viewport = this.#doc.createElement("ul");
     viewport.className = "jso-block-items";
     viewport.setAttribute("role", "presentation");
     if (item.lines !== undefined) {
@@ -703,7 +787,7 @@ class ContextMenuImpl implements ContextMenu {
       this.#statefulItems.set(li, item);
       li.setAttribute("aria-checked", String(item.checked));
       if (item.type === "radio") li.dataset.jsoRadioGroup = item.radioGroup;
-      const checkmark = document.createElement("span");
+      const checkmark = this.#doc.createElement("span");
       checkmark.className = "jso-checkmark";
       checkmark.setAttribute("aria-hidden", "true");
       checkmark.textContent = item.checked
@@ -800,7 +884,7 @@ class ContextMenuImpl implements ContextMenu {
       );
       indicator.className += ` ${this.#classes.subIndicator}`;
 
-      const sub = document.createElement("ul");
+      const sub = this.#doc.createElement("ul");
       sub.className = `${this.#classes.sub} ${this.#classes.root}`;
       sub.setAttribute("role", "menu");
       sub.tabIndex = -1;
@@ -872,7 +956,7 @@ class ContextMenuImpl implements ContextMenu {
     const href = item.type === undefined ? item.href : undefined;
     const hrefTarget = item.type === undefined ? item.target : undefined;
     if (item.type === undefined && item.input && action) {
-      const input = document.createElement("input");
+      const input = this.#doc.createElement("input");
       input.type = "file";
       input.className = "jso-file-input";
       input.addEventListener("change", () => {
@@ -904,7 +988,13 @@ class ContextMenuImpl implements ContextMenu {
         if (item.disabled) return;
         if (action) action(this.#data);
         else this.#dispatchMenuSelect(item);
-        if (href) followHref(href, hrefTarget);
+        if (href) {
+          followHref(
+            href,
+            hrefTarget,
+            this.#doc.defaultView ?? (typeof window !== "undefined" ? window : null)
+          );
+        }
         this.close();
       });
     }
@@ -1212,6 +1302,7 @@ class ContextMenuImpl implements ContextMenu {
     offset?: number,
     options?: ContextMenuOpenOptions
   ): void {
+    this.#ensureAlive();
     const generation = ++this.#openGeneration;
     const apply = (value: MenuItemsResult) => {
       if (generation !== this.#openGeneration) return;
@@ -1285,11 +1376,11 @@ class ContextMenuImpl implements ContextMenu {
   }
 
   #statusItem(text: string): HTMLLIElement {
-    const li = document.createElement("li");
+    const li = this.#doc.createElement("li");
     li.className = `${this.#classes.item} ${this.#classes.disabled}`;
     li.setAttribute("role", "menuitem");
     li.setAttribute("aria-disabled", "true");
-    const label = document.createElement("label");
+    const label = this.#doc.createElement("label");
     label.className = this.#classes.label;
     label.textContent = text;
     li.appendChild(label);

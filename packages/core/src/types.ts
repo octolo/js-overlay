@@ -395,6 +395,8 @@ export interface TooltipOptions extends OverlayAppearanceOptions {
   wrapLabels?: boolean;
   /** Visual overrides shared with menu item styling. */
   itemStyle?: MenuItemStyle;
+  /** Host element for the tooltip DOM. Default: dialog layer or `document.body`. */
+  mount?: HTMLElement;
 }
 
 export interface PopoverOptions extends OverlayAppearanceOptions {
@@ -406,6 +408,8 @@ export interface PopoverOptions extends OverlayAppearanceOptions {
   position?: TooltipPosition | readonly TooltipPosition[];
   /** Visual overrides for the popover surface. */
   itemStyle?: MenuItemStyle;
+  /** Host element for the popover DOM. Default: dialog layer or `document.body`. */
+  mount?: HTMLElement;
 }
 
 export interface HoverCardOptions extends PopoverOptions {
@@ -413,6 +417,38 @@ export interface HoverCardOptions extends PopoverOptions {
   openDelay?: number;
   /** Delay before closing after pointer or focus leaves. Defaults to 150 ms. */
   closeDelay?: number;
+}
+
+export type SpotlightBackdrop = "darken" | "gray";
+
+export interface SpotlightOptions extends OverlayAppearanceOptions {
+  /** Help bubble text or content row. Omit to highlight without a bubble. */
+  message?: string | ContentRow;
+  /**
+   * Automatically dismiss after this many milliseconds. Zero keeps it open.
+   * Default: 4000.
+   */
+  duration?: number;
+  /** Extra pixels around the highlighted element. Default: 8. */
+  highlightPadding?: number;
+  /** Gap between the help bubble and the highlighted area, in pixels. Default: 8. */
+  offset?: number;
+  /** Ordered placements for the help bubble. Default: `["bottom", "top"]`. */
+  position?: TooltipPosition | readonly TooltipPosition[];
+  /** Dim the rest of the page. Default: `"darken"`. */
+  backdrop?: SpotlightBackdrop;
+  /** Close when the highlighted target is clicked. Default: true. */
+  closeOnTargetClick?: boolean;
+  /** Close when the dimmed backdrop is pressed. Default: true. */
+  closeOnBackdrop?: boolean;
+  /** Close on Escape. Defaults to true. */
+  closeOnEscape?: boolean;
+  /** Called after the open state changes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Wrap titles and subtitles instead of truncating them; default: false. */
+  wrapLabels?: boolean;
+  /** Visual overrides for the help bubble. */
+  itemStyle?: MenuItemStyle;
 }
 
 export interface DialogOptions extends OverlayAppearanceOptions {
@@ -551,6 +587,19 @@ export interface Popover {
   open(): void;
   close(): void;
   toggle(): void;
+  isOpen(): boolean;
+  setTheme(theme: OverlayTheme): void;
+  setSize(size: OverlaySize): void;
+  setColorScheme(scheme: OverlayColorScheme): void;
+  setRadius(radius?: string): void;
+  destroy(): void;
+}
+
+export interface Spotlight {
+  readonly element: HTMLElement;
+  readonly target: HTMLElement;
+  open(): void;
+  close(): void;
   isOpen(): boolean;
   setTheme(theme: OverlayTheme): void;
   setSize(size: OverlaySize): void;

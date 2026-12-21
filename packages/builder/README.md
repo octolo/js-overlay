@@ -95,7 +95,7 @@ and a right-to-left switch. Submenus move left, up or down when they would leave
 the screen. Moving toward an open submenu does not switch to the row underneath.
 The searchable preset browser includes menu patterns, inline actions,
 dropdowns, tooltips, tooltip discovery, Toast, Snackbar, Popover, Hover card,
-Dialog, Alert dialog, Drawer and Lightbox. Each component has its own presets.
+Dialog, Alert dialog, Drawer, Lightbox and Spotlight. Each component has its own presets.
 The `previewDropdown: { offset: 8 }` builder option adds an anchored dropdown
 to the preview; positioning is configured through the core's `attach` options,
 not the exported menu JSON. Context-menu previews open from the Playground
@@ -240,7 +240,7 @@ value to restore the default; the event's detail is then `null`.
 Builder edits content, while appearance and behavior remain in Options.
 Tooltip and discovery presets reuse the item editor for a single content row
 with title, subtitle, icon, badge, shortcut and inline actions, without menu
-hierarchy controls. Toast and Snackbar also edit a single rich row. In the
+hierarchy controls. Toast, Snackbar and Spotlight also edit a single rich row. In the
 demo, a single-row component is displayed once, with its content and component
 actions on the same root. Other primitives compose rows and nested blocks,
 including headers with close icons
@@ -255,6 +255,8 @@ timed notifications show a countdown that pauses on hover or focus.
 Toast and Snackbar component options expose level, progress and an independent
 `progressColor` for the countdown bar.
 Lightbox presets retain a fixed demo image with editable caption/action rows.
+Spotlight presets highlight the Playground trigger, dim or grey the rest of
+the page, and show an editable help bubble such as "Cliquez ici".
 Demo-only actions report their name in Playground rather than simulating
 downloads, sharing or application navigation.
 The former `#overlays` link redirects to the Dialog preset.

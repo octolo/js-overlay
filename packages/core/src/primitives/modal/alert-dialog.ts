@@ -1,6 +1,6 @@
 import { createDialog } from "./dialog.ts";
 import { createActionButton } from "../../core/content-row.ts";
-import { createLayoutElement } from "../../layout.ts";
+import { createLayoutElement } from "../../core/layout.ts";
 import { validateRadius } from "../../core/appearance.ts";
 import type {
   AlertDialog,
@@ -113,7 +113,7 @@ export function createAlertDialog(
     previousAutofocus = cancelButton.autofocus;
     cancelButton.autofocus = true;
     layout.parentNode?.insertBefore(layoutPlaceholder, layout);
-    descriptionElement.hidden = true;
+    descriptionElement.classList.add("jso-visually-hidden");
     content.replaceChildren(descriptionElement, layout);
   }
 

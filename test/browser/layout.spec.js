@@ -51,7 +51,10 @@ async function openSampleSurface(page, component, options) {
         cancelLabel: "Cancel", confirmLabel: "Confirm", onConfirm() {}
       }),
       drawer: () => JSOverlay.createDrawer(content, options),
-      lightbox: () => JSOverlay.createLightbox(content, options)
+      lightbox: () => JSOverlay.createLightbox(content, options),
+      spotlight: () => JSOverlay.createSpotlight(
+        trigger, item, { ...options, duration: 0 }
+      )
     };
     window.sampleSurface = factories[component]();
     window.sampleContent = content;
@@ -281,7 +284,8 @@ test("base CSS provides a minimal light and dark surface without a theme", async
 
 for (const kind of [
   "menu", "tooltip", "tooltip-discovery", "toast", "snackbar",
-  "popover", "hover-card", "dialog", "alert-dialog", "drawer", "lightbox"
+  "popover", "hover-card", "dialog", "alert-dialog", "drawer", "lightbox",
+  "spotlight"
 ]) {
   test(`${kind} themes preserve unthemed spacing and icon geometry`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

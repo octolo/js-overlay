@@ -1,5 +1,5 @@
 import { applyItemStyle, applyOverlaySpacing, validateRadius } from "../../core/appearance.ts";
-import { registerModal } from "./modal-manager.ts";
+import { registerModal } from "../../core/modal-manager.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
 import type {
   Dialog,
@@ -142,6 +142,7 @@ export function createDialog(
     open = true;
     layer.hidden = false;
     element.classList.add("jso-is-active");
+    mount.append(layer);
     modalRegistration = registerModal(doc, layer);
     doc.addEventListener("focusin", onFocusIn, true);
     element.addEventListener("keydown", onKeyDown);

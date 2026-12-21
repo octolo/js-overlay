@@ -8,7 +8,7 @@ import type {
   FormConfig,
   FormValues
 } from "@octolo/js-dynamic-form";
-import type { ContextMenuBuilderOptions } from "../src/types.ts";
+import type { OverlayBuilderOptions } from "../src/types.ts";
 import type {
   MenuItemStyle,
   MenuSize,
@@ -257,7 +257,15 @@ function readPreferences(): { preferences: DemoPreferences; migrated: boolean } 
       migrated: false
     };
   }
-  const parsed: unknown = JSON.parse(stored);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stored);
+  } catch {
+    return {
+      preferences: { preferencesRevision },
+      migrated: false
+    };
+  }
   if (!isRecord(parsed)) throw new TypeError("Invalid demo preferences");
 
   const preferences: DemoPreferences = {
@@ -636,7 +644,7 @@ function resolveSettingsStyle(values: FormValues): MenuItemStyle {
   return resolvedStyle;
 }
 
-function settingsToOptions(values: FormValues): Partial<ContextMenuBuilderOptions> {
+function settingsToOptions(values: FormValues): Partial<OverlayBuilderOptions> {
   const theme = values.theme;
   const size = values.size;
   const radius = readRadius(values.radius);
@@ -648,7 +656,7 @@ function settingsToOptions(values: FormValues): Partial<ContextMenuBuilderOption
   // runtime-only and are not written back into saved preferences.
   const resolvedStyle = resolveSettingsStyle(values);
   const colorScheme = values.colorScheme;
-  const options: Partial<ContextMenuBuilderOptions> = {
+  const options: Partial<OverlayBuilderOptions> = {
     theme,
     size,
     ...(isOneOf(colorScheme, ["auto", "light", "dark"]) ? { colorScheme } : {}),
@@ -945,7 +953,7 @@ function createFrameworkSelector(
 
 export function initializeDemoShell(): {
   settingsButton: HTMLButtonElement;
-  getBuilderOptions(): Partial<ContextMenuBuilderOptions>;
+  getBuilderOptions(): Partial<OverlayBuilderOptions>;
   createSelector(
     host: HTMLElement,
     label: string,

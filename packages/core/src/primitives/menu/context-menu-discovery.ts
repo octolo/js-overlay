@@ -1,4 +1,4 @@
-import { createContextMenu } from "./menu.ts";
+import { createContextMenu } from "./context-menu.ts";
 import { resolveOverlayMode, resolveOverlayPositions } from "../../core/overlay.ts";
 import { normalizePositions } from "../../core/positioning.ts";
 import type {
@@ -35,6 +35,9 @@ function resolveJsonAction(
   if (action === undefined || typeof action === "function") return;
   if (typeof action !== "string") {
     throw new TypeError(`JSON menu ${property} must be an action name`);
+  }
+  if (!Object.hasOwn(actions, action)) {
+    throw new TypeError(`Unknown JSON menu action: ${action}`);
   }
   const callback = actions[action];
   if (!callback) throw new TypeError(`Unknown JSON menu action: ${action}`);
@@ -92,7 +95,7 @@ function hydrateJsonItem(
       if (!isRecord(value)) throw new TypeError("JSON inline actions must be objects");
       const action = value.action;
       if (action === undefined) return value;
-      if (typeof action !== "string" || !actions[action]) {
+      if (typeof action !== "string" || !Object.hasOwn(actions, action) || !actions[action]) {
         throw new TypeError(`Unknown JSON menu action: ${String(action)}`);
       }
       return { ...value, action: actions[action] };
@@ -138,7 +141,8 @@ export function createContextMenuDiscovery(
   const fallbackPositions = normalizePositions(menuOptions.position, defaultPositions);
   const contextOptions: ContextMenuOptions = {
     ...menuOptions,
-    position: fallbackPositions
+    position: fallbackPositions,
+    closeOnOutside: menuOptions.closeOnOutside ?? true
   };
   const instances = new Map<HTMLElement, ContextMenu>();
   let shared: ContextMenu | undefined;

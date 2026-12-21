@@ -7,7 +7,7 @@ const preset = "/packages/builder/presets/dev.html#dropdown";
 const dialogPreset = "/packages/builder/presets/dev.html#dialog";
 const primitiveComponents = [
   "toast", "snackbar", "popover", "hover-card",
-  "dialog", "alert-dialog", "drawer", "lightbox"
+  "dialog", "alert-dialog", "drawer", "lightbox", "spotlight"
 ];
 const presetIndex = "/packages/builder/presets/dev.html";
 
@@ -321,7 +321,8 @@ test("the mixed workspace adds and activates every component type", async ({ pag
   await gotoEmptyBuilder(page);
   const ids = [
     "menu", "tooltip", "tooltip-discovery", "toast", "snackbar",
-    "popover", "hover-card", "dialog", "alert-dialog", "drawer", "lightbox"
+    "popover", "hover-card", "dialog", "alert-dialog", "drawer", "lightbox",
+    "spotlight"
   ];
   for (const id of ids) await addWorkspaceComponent(page, id);
   await expect(page.locator(".demo-workspace-component")).toHaveCount(ids.length);
@@ -2821,7 +2822,7 @@ test("a dialog composes editable shared rows and blocks with an optional footer"
 });
 
 test("each primitive has varied presets with editable live content and matching source", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const presets = await page.evaluate((kinds) =>
     globalThis.JSOverlayPresetCatalog.filter((preset) =>
       kinds.includes(preset.config.kind)
@@ -2855,9 +2856,11 @@ test("each primitive has varied presets with editable live content and matching 
     const notification = ["toast", "snackbar"].includes(config.kind);
     const preview = notification
       ? page.locator(".jso-toast").last()
-      : page.getByRole(config.kind === "alert-dialog" ? "alertdialog" : "dialog", {
-        name: config.options.label ?? config.options.title, exact: true
-      });
+      : config.kind === "spotlight"
+        ? page.locator(".jso-spotlight-bubble")
+        : page.getByRole(config.kind === "alert-dialog" ? "alertdialog" : "dialog", {
+          name: config.options.label ?? config.options.title, exact: true
+        });
     await expect(preview).toBeVisible();
     await expect(preview).toContainText(label);
     if (preset.id === "dialog-editor") {

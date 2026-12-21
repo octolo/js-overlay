@@ -2496,5 +2496,51 @@
         "closeOnBackdrop": true
       }
     }
+  },
+  {
+    "id": "spotlight",
+    "title": "Click here",
+    "description": "Darken the page and point a help bubble at the highlighted control.",
+    "category": "Guidance",
+    "config": {
+      "kind": "spotlight",
+      "title": "Spotlight",
+      "trigger": "Show spotlight",
+      "items": [
+        {
+          "label": "Cliquez ici",
+          "detail": "This control is the next step.",
+          "icon": "➤"
+        }
+      ],
+      "options": {
+        "duration": 0,
+        "backdrop": "darken",
+        "highlightPadding": 8
+      }
+    }
+  },
+  {
+    "id": "spotlight-gray",
+    "title": "Grey the rest",
+    "description": "Desaturate the page while the highlighted control stays in color.",
+    "category": "Guidance",
+    "config": {
+      "kind": "spotlight",
+      "title": "Spotlight",
+      "trigger": "Show grey spotlight",
+      "items": [
+        {
+          "label": "Continue here",
+          "detail": "The rest of the page is greyed out.",
+          "icon": "◎"
+        }
+      ],
+      "options": {
+        "duration": 0,
+        "backdrop": "gray",
+        "highlightPadding": 10
+      }
+    }
   }
 ]

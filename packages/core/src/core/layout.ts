@@ -1,4 +1,4 @@
-import type { LayoutElement, LayoutOptions, RowOptions } from "./types.ts";
+import type { LayoutElement, LayoutOptions, RowOptions } from "../types.ts";
 
 const cleanups = new WeakMap<Element, (() => void)[]>();
 

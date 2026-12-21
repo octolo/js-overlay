@@ -104,6 +104,84 @@
   display: none;
 }
 
+.jso-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.jso-spotlight-layer {
+  --jso-spotlight-shade-darken: rgb(0 0 0 / 55%);
+  --jso-spotlight-shade-gray: rgb(90 90 90 / 55%);
+  --jso-spotlight-ring: rgb(255 255 255 / 92%);
+  --jso-spotlight-ring-radius: 0.35rem;
+  --jso-spotlight-ring-shadow:
+    0 0 0 1px rgb(0 0 0 / 35%),
+    0 0 18px rgb(255 255 255 / 45%);
+  position: fixed;
+  z-index: var(--jso-z-spotlight, 2500);
+  inset: 0;
+  pointer-events: none;
+}
+
+.jso-spotlight-layer[data-jso-theme="none"] {
+  --jso-spotlight-shade-darken: rgb(0 0 0 / 72%);
+  --jso-spotlight-shade-gray: rgb(80 80 80 / 70%);
+  --jso-spotlight-ring: #ffffff;
+  --jso-spotlight-ring-radius: 0px;
+  --jso-spotlight-ring-shadow: 0 0 0 1px #000000;
+}
+
+.jso-spotlight-layer[data-jso-theme="glass"] {
+  --jso-spotlight-ring-radius: 0.75rem;
+  --jso-spotlight-ring: rgb(255 255 255 / 88%);
+}
+
+.jso-spotlight-layer[hidden] {
+  display: none;
+}
+
+.jso-spotlight-shade {
+  position: fixed;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.jso-spotlight-shade[data-jso-backdrop="darken"] {
+  background: var(--jso-spotlight-shade-darken);
+}
+
+.jso-spotlight-shade[data-jso-backdrop="gray"] {
+  background: var(--jso-spotlight-shade-gray);
+}
+
+@supports ((-webkit-backdrop-filter: grayscale(1)) or (backdrop-filter: grayscale(1))) {
+  .jso-spotlight-shade[data-jso-backdrop="gray"] {
+    background: rgb(255 255 255 / 12%);
+    -webkit-backdrop-filter: grayscale(1) brightness(0.82);
+    backdrop-filter: grayscale(1) brightness(0.82);
+  }
+}
+
+.jso-spotlight-ring {
+  position: fixed;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px solid var(--jso-spotlight-ring);
+  border-radius: var(--jso-spotlight-ring-radius);
+  box-shadow: var(--jso-spotlight-ring-shadow);
+}
+
+.jso-context-menu:not(.jso-sub-menu).jso-spotlight-bubble {
+  pointer-events: auto;
+}
+
 .jso-context-menu:not(.jso-sub-menu).jso-dialog {
   width: min(var(--jso-dialog-width, 42rem), 100%);
   max-height: 100%;

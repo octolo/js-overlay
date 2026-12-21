@@ -1,7 +1,7 @@
 {
   "name": "@octolo/js-overlay",
   "version": "0.6.1",
-  "description": "Vanilla TypeScript overlays: menus, tooltips, popovers, dialogs and notifications.",
+  "description": "Vanilla TypeScript overlays: menus, tooltips, popovers, dialogs, notifications and spotlights.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/octolo/js-overlay.git",
@@ -29,9 +29,13 @@
     "src/themes"
   ],
   "keywords": [
+    "overlay",
     "context-menu",
-    "contextual-menu",
-    "menu",
+    "tooltip",
+    "popover",
+    "dialog",
+    "toast",
+    "spotlight",
     "vanilla",
     "typescript"
   ],

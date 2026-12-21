@@ -148,8 +148,7 @@ test("keeps a dialog-mounted dropdown above the backdrop and on the Escape stack
     window.dialog.open();
     window.dropdown = JSOverlay.createDropdownMenu(
       trigger,
-      [{ label: "Archive" }],
-      { mount: window.dialog.element }
+      [{ label: "Archive" }]
     );
   });
   await page.locator("#dialog-menu-trigger").click();
@@ -161,6 +160,17 @@ test("keeps a dialog-mounted dropdown above the backdrop and on the Escape stack
 
   await expect(menu).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Edit record" })).toBeVisible();
+});
+
+test("restacks dialog layers in open order", async ({ page }) => {
+  await page.evaluate(() => window.secondDialog.open());
+  await page.evaluate(() => window.dialog.open());
+  await expect(
+    page.locator(".jso-dialog-layer").last().getByRole("dialog", { name: "Edit record" })
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Edit record" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Confirm changes" })).toBeVisible();
 });
 
 test("destroy restores content and invalid options leave it untouched", async ({ page }) => {

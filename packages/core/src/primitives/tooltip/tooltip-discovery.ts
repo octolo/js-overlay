@@ -1,8 +1,9 @@
 import { validateRadius } from "../../core/appearance.ts";
 import { createRowAction } from "../../core/content-row.ts";
-import { destroyContent } from "../../layout.ts";
+import { destroyContent } from "../../core/layout.ts";
 import {
   resolveOverlayMode,
+  resolveOverlayMount,
   resolveOverlayPositions
 } from "../../core/overlay.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
@@ -162,6 +163,7 @@ export function createTooltipDiscovery(
   let focusedTarget: HTMLElement | undefined;
   let sharedPointer = false;
   let sharedFocus = false;
+  let touchSession = false;
   let suppressedInstance: HTMLElement | undefined;
   const instances = new Map<HTMLElement, TooltipView>();
   const pendingInstances = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -214,6 +216,7 @@ export function createTooltipDiscovery(
 
     tooltip.target = target;
     tooltip.positions = getPositions(target);
+    resolveOverlayMount(target).appendChild(tooltip.element);
     replaceViewContent(tooltip, tooltipViewContent(row, inlineActions));
     markTooltipActions(tooltip.content, actions);
     if (tooltip.persistent) appendCloseAction(tooltip.content);
@@ -249,7 +252,7 @@ export function createTooltipDiscovery(
       if (event.detail.action.closeOnActivate) dismissView(tooltip);
     });
     renderView(tooltip, target);
-    doc.body.appendChild(element);
+    resolveOverlayMount(target).appendChild(element);
     return tooltip;
   }
 
@@ -388,7 +391,13 @@ export function createTooltipDiscovery(
         tooltip.element.hidden = false;
         tooltip.element.classList.add("jso-is-active");
         tooltip.unregisterOverlay?.();
-        tooltip.unregisterOverlay = registerOverlay(doc, hideShared);
+        tooltip.unregisterOverlay = registerOverlay(
+          doc,
+          hideShared,
+          tooltip.interactive || touchSession
+            ? { outside: [target, tooltip.element], dismissOutside: hideShared }
+            : undefined
+        );
         position(tooltip);
         if (tooltip.interactive && focusedTarget === target) {
           tooltip.element.querySelector<HTMLButtonElement>("button")?.focus();
@@ -446,8 +455,18 @@ export function createTooltipDiscovery(
     activateShared(target);
   }
 
+  function onPointerDown(event: PointerEvent): void {
+    if (event.pointerType !== "touch") return;
+    const target = getTarget(event.target);
+    if (!target || destroyed) return;
+    touchSession = true;
+    pointerTarget = target;
+    activate(target);
+  }
+
   function onPointerOver(event: PointerEvent): void {
     if (event.pointerType === "touch") return;
+    touchSession = false;
     const target = getTarget(event.target);
     if (!target || (event.relatedTarget instanceof browserWindow.Node && target.contains(event.relatedTarget))) return;
     pointerTarget = target;
@@ -514,6 +533,7 @@ export function createTooltipDiscovery(
 
   root.addEventListener("pointerover", onPointerOver);
   root.addEventListener("pointerout", onPointerOut);
+  root.addEventListener("pointerdown", onPointerDown);
   root.addEventListener("focusin", onFocusIn);
   root.addEventListener("focusout", onFocusOut);
   browserWindow.addEventListener("resize", reposition);
@@ -526,6 +546,7 @@ export function createTooltipDiscovery(
       destroyed = true;
       root.removeEventListener("pointerover", onPointerOver);
       root.removeEventListener("pointerout", onPointerOut);
+      root.removeEventListener("pointerdown", onPointerDown);
       root.removeEventListener("focusin", onFocusIn);
       root.removeEventListener("focusout", onFocusOut);
       browserWindow.removeEventListener("resize", reposition);

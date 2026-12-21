@@ -134,6 +134,28 @@ describe("builder model", async () => {
     assert.doesNotMatch(html, /<svg\b/);
   });
 
+  it("escapes class-only icon titles in leaf handles", async () => {
+    const result = await build({
+      entryPoints: [resolve(root, "packages/builder/src/model.ts")],
+      bundle: true,
+      format: "esm",
+      platform: "neutral",
+      write: false
+    });
+    const { renderTree } = await import(
+      `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`
+    );
+    const html = renderTree([
+      {
+        id: "icon",
+        label: "Go",
+        icon: { class: 'x" onclick="alert(1)' }
+      }
+    ]);
+    assert.match(html, /title="x&quot; onclick=&quot;alert\(1\)"/);
+    assert.doesNotMatch(html, /title="x" onclick="/);
+  });
+
   it("round-trips and isolates inline actions on items and submenus", async () => {
     const result = await build({
       entryPoints: [resolve(root, "packages/builder/src/model.ts")],
@@ -232,6 +254,13 @@ describe("core exports", async () => {
     assert.equal(typeof core.createContextMenu, "function");
     assert.equal(typeof core.escapeText, "function");
     assert.equal(core.escapeText(`a<"b">`), "a&lt;&quot;b&quot;&gt;");
+    assert.equal(core.sanitizeHref("https://example.com"), "https://example.com");
+    assert.equal(core.sanitizeHref("/docs"), "/docs");
+    assert.equal(core.sanitizeHref("javascript:alert(1)"), null);
+    assert.equal(core.sanitizeHref("blob:https://example.com/1"), null);
+    assert.equal(core.sanitizeLinkTarget("_blank"), "_blank");
+    assert.equal(core.sanitizeLinkTarget("javascript"), "javascript");
+    assert.equal(core.sanitizeLinkTarget("foo bar"), "_self");
   });
 });
 

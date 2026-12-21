@@ -201,7 +201,20 @@ export function createTooltipPlugin(options?: TooltipDiscoveryOptions) {
           mountedCount += 1;
         },
         updated(element, binding) {
+          const previous = [
+            element.getAttribute("data-jso-tooltip"),
+            element.getAttribute("data-jso-tooltip-mode"),
+            element.getAttribute("data-jso-tooltip-position")
+          ];
           updateTarget(element, binding.value);
+          const current = [
+            element.getAttribute("data-jso-tooltip"),
+            element.getAttribute("data-jso-tooltip-mode"),
+            element.getAttribute("data-jso-tooltip-position")
+          ];
+          if (binding.value == null || previous.some((value, index) => value !== current[index])) {
+            discovery?.remove(element);
+          }
         },
         unmounted(element) {
           discovery?.remove(element);
@@ -321,7 +334,7 @@ export const ContextMenuTrigger = defineComponent({
     }
 
     onMounted(bind);
-    watch(() => [props.items, props.data, props.openEvents, props.options], bind, {
+    watch(() => [props.openEvents, props.options], bind, {
       deep: true
     });
     onBeforeUnmount(release);

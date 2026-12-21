@@ -8,6 +8,14 @@ export function showInitializationError(error) {
   console.error(error);
 }
 
+function decodeHash() {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
 const demoScriptLoads = new Map();
 
 function loadDemoScript(url) {
@@ -67,7 +75,8 @@ const componentCatalog = [
   ["dialog", "Dialog", "Modal compositions with headers, content and actions."],
   ["alert-dialog", "Alert dialog", "Confirmation prompts with safe dismissal."],
   ["drawer", "Drawer", "Panels attached to a viewport edge."],
-  ["lightbox", "Lightbox", "Media previews with editable captions and actions."]
+  ["lightbox", "Lightbox", "Media previews with editable captions and actions."],
+  ["spotlight", "Spotlight", "Highlight one control and dim or grey the rest of the page."]
 ].map(([id, title, description]) => ({ id, title, description, category: "Component" }));
 
 export function validatePresets(value) {
@@ -421,7 +430,7 @@ export function initializePresetPage(demoShell, presets) {
     selectPreset(preset.id);
   }
 
-  const requestedId = decodeURIComponent(location.hash.slice(1));
+  const requestedId = decodeHash();
   const initialId = requestedId === "overlays" ? "dialog" : requestedId;
   const initialPreset = presets.find((preset) => preset.id === initialId)
     ?? presets.find((preset) => preset.id === "complete")
@@ -454,7 +463,7 @@ export function initializePresetPage(demoShell, presets) {
     }
   );
   window.addEventListener("hashchange", () => {
-    const hashId = decodeURIComponent(location.hash.slice(1));
+    const hashId = decodeHash();
     if (hashId && hashId !== selectedId) {
       selectPreset(hashId);
     }

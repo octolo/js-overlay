@@ -13,6 +13,21 @@ export function resolveOverlayMode(
   throw new TypeError(`Invalid ${attribute} value`);
 }
 
+export function resolveOverlayMount(
+  anchor: HTMLElement,
+  explicit?: HTMLElement
+): HTMLElement {
+  if (explicit) return explicit;
+  if (typeof anchor.closest === "function") {
+    const layer = anchor.closest(".jso-dialog-layer");
+    if (layer instanceof HTMLElement) return layer;
+  }
+  const body = anchor.ownerDocument?.body
+    ?? (typeof document !== "undefined" ? document.body : null);
+  if (!body) throw new TypeError("Overlay requires a document body");
+  return body;
+}
+
 export function resolveOverlayPositions(
   target: HTMLElement,
   attribute: string,

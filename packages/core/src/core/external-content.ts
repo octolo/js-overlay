@@ -1,5 +1,5 @@
 import createDOMPurify from "dompurify";
-import { addLayoutCleanup, createLayoutElement } from "../layout.ts";
+import { addLayoutCleanup, createLayoutElement } from "./layout.ts";
 import type { ExternalContent, LayoutElement } from "../types.ts";
 
 export function appendExternalContent(

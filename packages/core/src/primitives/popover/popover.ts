@@ -1,4 +1,5 @@
 import { applyItemStyle, applyOverlaySpacing, validateRadius } from "../../core/appearance.ts";
+import { resolveOverlayMount } from "../../core/overlay.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
 import {
   normalizePositions,
@@ -67,15 +68,18 @@ export function createPopoverWithBehavior(
 ): Popover {
   const doc = trigger.ownerDocument;
   const browserWindow = doc.defaultView;
-  const mount = doc.body;
   const offset = options.offset ?? 8;
 
   if (!browserWindow) {
     throw new TypeError("Popover requires a document with a window");
   }
   const view = browserWindow;
-  if (!mount || content.ownerDocument !== doc) {
+  if (!doc.body || content.ownerDocument !== doc) {
     throw new TypeError("Popover trigger and content must share a document");
+  }
+
+  function overlayMount(): HTMLElement {
+    return resolveOverlayMount(trigger, options.mount);
   }
   validatePopover(trigger, content, options, offset);
 
@@ -94,6 +98,7 @@ export function createPopoverWithBehavior(
   element.dataset.jsoTheme = options.theme ?? "default";
   element.dataset.jsoColorScheme = options.colorScheme ?? "auto";
   element.setAttribute("role", "dialog");
+  element.setAttribute("aria-modal", "false");
   element.setAttribute("aria-label", options.label);
   element.tabIndex = -1;
   element.hidden = true;
@@ -106,7 +111,7 @@ export function createPopoverWithBehavior(
   const placeholder = content.ownerDocument.createComment("jso-popover-content");
   content.parentNode?.insertBefore(placeholder, content);
   element.append(content);
-  mount.append(element);
+  overlayMount().append(element);
 
   const previousHasPopup = trigger.getAttribute("aria-haspopup");
   const previousExpanded = trigger.getAttribute("aria-expanded");
@@ -141,7 +146,7 @@ export function createPopoverWithBehavior(
   }
 
   function show(): void {
-    mount.append(element);
+    overlayMount().append(element);
     position();
     view.addEventListener("resize", position);
     view.addEventListener("scroll", position, true);
@@ -170,7 +175,7 @@ export function createPopoverWithBehavior(
     if (destroyed && nextOpen) ensureAlive();
     if (destroyed) return;
     if (open === nextOpen) return;
-    if (nextOpen && (!trigger.isConnected || !mount.isConnected)) {
+    if (nextOpen && (!trigger.isConnected || !overlayMount().isConnected)) {
       throw new Error("Popover trigger and document body must be connected before opening");
     }
 

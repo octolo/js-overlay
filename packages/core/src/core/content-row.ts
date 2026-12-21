@@ -1,6 +1,6 @@
 import { applyElementAppearance, validateColor } from "./appearance.ts";
 import { resolveIcon } from "./dom.ts";
-import { createLayoutElement } from "../layout.ts";
+import { createLayoutElement } from "./layout.ts";
 import { appendExternalContent } from "./external-content.ts";
 import type {
   ContentRow,

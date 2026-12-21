@@ -1,5 +1,6 @@
 import { validateRadius } from "../../core/appearance.ts";
-import { destroyContent } from "../../layout.ts";
+import { destroyContent } from "../../core/layout.ts";
+import { resolveOverlayMount } from "../../core/overlay.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
 import {
   normalizePositions,
@@ -19,6 +20,19 @@ import type {
 
 let nextId = 0;
 
+function addIdToken(element: HTMLElement, attribute: string, id: string): void {
+  const tokens = (element.getAttribute(attribute) ?? "").split(/\s+/).filter(Boolean);
+  if (!tokens.includes(id)) element.setAttribute(attribute, [...tokens, id].join(" "));
+}
+
+function removeIdToken(element: HTMLElement, attribute: string, id: string): void {
+  const remaining = (element.getAttribute(attribute) ?? "")
+    .split(/\s+/)
+    .filter((token) => token && token !== id);
+  if (remaining.length) element.setAttribute(attribute, remaining.join(" "));
+  else element.removeAttribute(attribute);
+}
+
 export function normalizeTooltipPositions(
   value: TooltipOptions["position"]
 ): TooltipPosition[] {
@@ -37,6 +51,9 @@ export function createTooltip(
   if (!Number.isFinite(offset) || offset < 0) throw new TypeError("Tooltip offset must be a non-negative finite number");
   validateRadius(options.radius);
   const doc = target.ownerDocument;
+  const ownerWindow = doc.defaultView;
+  if (!ownerWindow) throw new TypeError("Tooltip requires a document with a window");
+  const view = ownerWindow;
   const element = createTooltipElement(doc, options);
   do {
     nextId += 1;
@@ -53,22 +70,24 @@ export function createTooltip(
     element.setAttribute("aria-label", text.label);
   }
   appendTooltipContent(element, content);
-  doc.body.appendChild(element);
-  const descriptions = (target.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-  target.setAttribute("aria-describedby", [...descriptions, element.id].join(" "));
+  resolveOverlayMount(target, options.mount).appendChild(element);
+  const ariaAttribute = interactive ? "aria-controls" : "aria-describedby";
+  addIdToken(target, ariaAttribute, element.id);
 
   let hovered = false;
   let focused = target.contains(doc.activeElement);
+  let touchOpen = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
   let destroyed = false;
   let unregisterOverlay: (() => void) | undefined;
 
   function hide(): void {
-    if (timer !== undefined) clearTimeout(timer);
-    if (leaveTimer !== undefined) clearTimeout(leaveTimer);
+    if (timer !== undefined) view.clearTimeout(timer);
+    if (leaveTimer !== undefined) view.clearTimeout(leaveTimer);
     leaveTimer = undefined;
     timer = undefined;
+    touchOpen = false;
     unregisterOverlay?.();
     unregisterOverlay = undefined;
     element.hidden = true;
@@ -88,20 +107,27 @@ export function createTooltip(
 
   function schedule(): void {
     if (timer !== undefined || !element.hidden) return;
-    timer = setTimeout(() => {
+    timer = view.setTimeout(() => {
       timer = undefined;
-      if (destroyed || !target.isConnected || (!hovered && !focused)) return;
+      if (destroyed || !target.isConnected || (!hovered && !focused && !touchOpen)) return;
+      resolveOverlayMount(target, options.mount).appendChild(element);
       element.hidden = false;
       element.classList.add("jso-is-active");
       position();
       unregisterOverlay?.();
-      unregisterOverlay = registerOverlay(doc, hide);
+      unregisterOverlay = registerOverlay(
+        doc,
+        hide,
+        interactive || touchOpen
+          ? { outside: [target, element], dismissOutside: hide }
+          : undefined
+      );
     }, delay);
   }
 
   function onEnter(event: PointerEvent): void {
     if (event.pointerType === "touch") return;
-    if (leaveTimer !== undefined) clearTimeout(leaveTimer);
+    if (leaveTimer !== undefined) view.clearTimeout(leaveTimer);
     leaveTimer = undefined;
     hovered = true;
     schedule();
@@ -110,13 +136,20 @@ export function createTooltip(
   function onLeave(event: PointerEvent): void {
     if (event.pointerType === "touch") return;
     hovered = false;
-    if (focused) return;
-    if (interactive) leaveTimer = setTimeout(hide, 150);
+    if (focused || touchOpen) return;
+    if (interactive) leaveTimer = view.setTimeout(hide, 150);
     else hide();
   }
 
+  function onTouchStart(event: PointerEvent): void {
+    if (event.pointerType !== "touch") return;
+    touchOpen = true;
+    hovered = true;
+    schedule();
+  }
+
   function onFocus(): void {
-    if (leaveTimer !== undefined) clearTimeout(leaveTimer);
+    if (leaveTimer !== undefined) view.clearTimeout(leaveTimer);
     leaveTimer = undefined;
     focused = true;
     schedule();
@@ -132,6 +165,7 @@ export function createTooltip(
 
   target.addEventListener("pointerenter", onEnter);
   target.addEventListener("pointerleave", onLeave);
+  target.addEventListener("pointerdown", onTouchStart);
   target.addEventListener("focusin", onFocus);
   target.addEventListener("focusout", onBlur);
   if (interactive) {
@@ -141,8 +175,8 @@ export function createTooltip(
     element.addEventListener("focusout", onBlur);
     element.addEventListener("jso:row-action", onAction);
   }
-  window.addEventListener("resize", position);
-  window.addEventListener("scroll", position, true);
+  view.addEventListener("resize", position);
+  view.addEventListener("scroll", position, true);
   if (focused) schedule();
 
   function onAction(event: Event): void {
@@ -185,13 +219,12 @@ export function createTooltip(
       hide();
       target.removeEventListener("pointerenter", onEnter);
       target.removeEventListener("pointerleave", onLeave);
+      target.removeEventListener("pointerdown", onTouchStart);
       target.removeEventListener("focusin", onFocus);
       target.removeEventListener("focusout", onBlur);
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
-      const remaining = (target.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(id => id && id !== element.id);
-      if (remaining.length) target.setAttribute("aria-describedby", remaining.join(" "));
-      else target.removeAttribute("aria-describedby");
+      view.removeEventListener("resize", position);
+      view.removeEventListener("scroll", position, true);
+      removeIdToken(target, ariaAttribute, element.id);
       element.remove();
       destroyContent(content);
     }

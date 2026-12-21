@@ -1,7 +1,8 @@
 # js-overlay
 
-Context menu monorepo, extracted and modernized from Octolo's
-`contextualmenu` tool using framework-agnostic TypeScript.
+Framework-agnostic TypeScript overlays: menus, tooltips, popovers, dialogs,
+notifications and spotlights. The library started from Octolo's
+`contextualmenu` tool and now covers the overlay surfaces around that menu.
 
 ```text
 packages/core            @octolo/js-overlay
@@ -13,6 +14,7 @@ packages/vue             @octolo/js-overlay-vue
 
 Once published, the core package can be installed with `npm install @octolo/js-overlay`.
 The Vue, React and Web Component wrappers reuse the same `createContextMenu` API.
+Dialogs, popovers, toasts and spotlights are available from the core package.
 
 CSS is never injected. Import the base styles for a minimal interface and
 optionally add a theme:
@@ -115,7 +117,7 @@ published again.
 
 | Package | Role |
 | --- | --- |
-| [`@octolo/js-overlay`](packages/core/README.md) | Vanilla menu |
+| [`@octolo/js-overlay`](packages/core/README.md) | Vanilla overlays |
 | [`@octolo/js-overlay-builder`](packages/builder) | Visual builder |
 | [`@octolo/js-overlay-web-component`](packages/web-component) | `<js-overlay>` |
 | [`@octolo/js-overlay-react`](packages/react) | React hook and component |

@@ -1096,4 +1096,14 @@ describe("context menu event bindings", () => {
     assert.equal(parent.classList.contains("jso-is-active"), false);
     menu.destroy();
   });
+
+  it("unbinds attach listeners when destroyed", () => {
+    const menu = createContextMenu({ closeOnMouseLeave: false });
+    const target = new FakeElement();
+    menu.attach(target, () => [{ label: "One" }]);
+    menu.destroy();
+    target.dispatchEvent(new FakeMouseEvent("contextmenu", { cancelable: true }));
+    assert.equal(menu.isOpen(), false);
+    assert.throws(() => menu.open(new FakeMouseEvent("contextmenu"), []), /destroyed/);
+  });
 });

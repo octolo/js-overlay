@@ -31,6 +31,7 @@ export default defineConfig({
         "**/layout.spec.js",
         "**/move.spec.js",
         "**/popover.spec.js",
+        "**/spotlight.spec.js",
         "**/tooltip.spec.js"
       ]
     }

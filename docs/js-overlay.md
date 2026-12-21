@@ -19,7 +19,8 @@ appearance, dismissal, and interaction logic.
 > is not a claim that every primitive or capability below is already
 > implemented. The current library provides context menus, tooltips, popovers,
 > hover cards, dropdown menus, dialogs, alert dialogs, drawers, lightboxes,
-> toasts, and snackbars, with shared placement, discovery, and lifecycle logic.
+> toasts, snackbars, and spotlights, with shared placement, discovery, and
+> lifecycle logic.
 > New capabilities should be introduced incrementally without breaking
 > existing APIs.
 
@@ -77,6 +78,7 @@ Temporary, non-blocking messages displayed above the application interface.
 | --- | --- |
 | `Toast` | Displays temporary feedback or status information. |
 | `Snackbar` | Displays temporary feedback with an optional action. |
+| `Spotlight` | Highlights one element by dimming the rest of the page and making it inert. |
 
 Toast and Snackbar may share an underlying implementation while using
 different presentation presets.
@@ -96,13 +98,17 @@ js-overlay/
 └── src/
     ├── core/
     │   ├── appearance.ts
+    │   ├── content-row.ts
     │   ├── dom.ts
+    │   ├── href.ts
+    │   ├── layout.ts
+    │   ├── menu-position.ts
+    │   ├── modal-manager.ts
     │   ├── overlay-manager.ts
     │   ├── overlay.ts
     │   └── positioning.ts
     ├── interactions/
     │   └── move.ts
-    ├── layout.ts
     ├── primitives/
     │   ├── menu/
     │   │   ├── context-menu.ts
@@ -119,9 +125,11 @@ js-overlay/
     │   │   ├── alert-dialog.ts
     │   │   ├── drawer.ts
     │   │   └── lightbox.ts
-    │   └── notifications/
-    │       ├── toast.ts
-    │       └── snackbar.ts
+    │   ├── notifications/
+    │   │   ├── toast.ts
+    │   │   └── snackbar.ts
+    │   └── spotlight/
+    │       └── spotlight.ts
     ├── types.ts
     └── index.ts
 ```

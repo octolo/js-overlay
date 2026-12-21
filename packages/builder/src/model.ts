@@ -540,7 +540,7 @@ function renderLeaf(
     ? `<kbd class="jsob-shortcut">${escapeText(item.shortcut)}</kbd>`
     : "";
   const capability = escapeText(content ? "row" : item.type ?? "action");
-  const handleTitle = icon.preview || icon.fieldsClass;
+  const handleTitle = escapeText(icon.preview || icon.fieldsClass);
   const row = `<div class="jsob-item" data-node-id="${escapeText(item.id)}" data-capability-kind="${capability}"><b class="jsob-handle" title="${handleTitle}">☰</b><span class="jsob-name" title="${label} (${notes})"><span class="${escapeText(icon.iconClass)}" aria-hidden="true">${icon.preview}</span><span class="jsob-title">${label}</span><small>(${notes})</small></span>${shortcut}${content ? nestedActions(item.id) : leafActions(item.id)}</div>`;
   return withTrigger(row, item);
 }

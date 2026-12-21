@@ -27,7 +27,8 @@
     lightbox: { contains: CONTENT_CONTAINS, triggers: [] },
     tooltip: { contains: CONTENT_CONTAINS, triggers: [] },
     "tooltip-discovery": { contains: CONTENT_CONTAINS, triggers: [] },
-    "hover-card": { contains: CONTENT_CONTAINS, triggers: [] }
+    "hover-card": { contains: CONTENT_CONTAINS, triggers: [] },
+    spotlight: { contains: CONTENT_CONTAINS, triggers: [] }
   };
 
   const triggerKindMeta = {
@@ -101,7 +102,8 @@
 
   function rootCapabilityKind(entryKind) {
     if (entryKind === "row") return "row";
-    if (entryKind === "tooltip" || entryKind === "tooltip-discovery") return "row";
+    if (entryKind === "tooltip" || entryKind === "tooltip-discovery" ||
+      entryKind === "spotlight") return "row";
     return entryKind;
   }
 

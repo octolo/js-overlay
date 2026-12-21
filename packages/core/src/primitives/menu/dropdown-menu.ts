@@ -1,4 +1,4 @@
-import { createContextMenu } from "./menu.ts";
+import { createContextMenu } from "./context-menu.ts";
 import type {
   ContextMenuDefinition,
   DropdownMenu,
