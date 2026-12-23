@@ -1,6 +1,6 @@
 {
   "name": "@octolo/js-overlay",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Vanilla TypeScript overlays: menus, tooltips, popovers, dialogs, notifications and spotlights.",
   "repository": {
     "type": "git",
