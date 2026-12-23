@@ -4,9 +4,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@octolo/js-overlay": ["./packages/core/src/index.ts"],
-      "@octolo/js-builder": ["../js-builder/src/index.ts"],
-      "@octolo/js-ui": ["../js-ui/src/index.ts"]
+      "@octolo/js-overlay": ["./packages/core/src/index.ts"]
     }
   },
   "include": [

@@ -22,26 +22,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: js-overlay
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-ui
-          path: js-ui
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-builder
-          path: js-builder
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - run: npm ci
-        working-directory: js-ui
-      - run: npm run build
-        working-directory: js-ui
-      - run: npm ci
-        working-directory: js-builder
-      - run: npm run build
-        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Lint
@@ -66,26 +50,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: js-overlay
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-ui
-          path: js-ui
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-builder
-          path: js-builder
       - name: Set up build Node.js
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - run: npm ci
-        working-directory: js-ui
-      - run: npm run build
-        working-directory: js-ui
-      - run: npm ci
-        working-directory: js-builder
-      - run: npm run build
-        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Build packages and examples
@@ -108,26 +76,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: js-overlay
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-ui
-          path: js-ui
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-builder
-          path: js-builder
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - run: npm ci
-        working-directory: js-ui
-      - run: npm run build
-        working-directory: js-ui
-      - run: npm ci
-        working-directory: js-builder
-      - run: npm run build
-        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Install Chromium
@@ -156,26 +108,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: js-overlay
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-ui
-          path: js-ui
-      - uses: actions/checkout@v6
-        with:
-          repository: octolo/js-builder
-          path: js-builder
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - run: npm ci
-        working-directory: js-ui
-      - run: npm run build
-        working-directory: js-ui
-      - run: npm ci
-        working-directory: js-builder
-      - run: npm run build
-        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Build packages and examples

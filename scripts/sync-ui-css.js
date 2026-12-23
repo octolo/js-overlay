@@ -1,10 +1,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prefixCss, readPrefixedCss, spliceMarkedCss } from "../../js-ui/scripts/prefix-css.js";
+import { prefixCss, readPrefixedCss, spliceMarkedCss } from "@octolo/js-ui/prefix-css.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const builderRoot = resolve(root, "../js-builder");
+const uiRoot = resolve(root, "node_modules/@octolo/js-ui");
+const builderRoot = resolve(root, "node_modules/@octolo/js-builder");
 
 function glassTokens(css, prefix) {
   const prefixed = prefixCss(css, prefix);
@@ -25,7 +26,7 @@ let glass = await readFile(glassPath, "utf8");
 glass = spliceMarkedCss(
   glass,
   "js-ui:glass-tokens",
-  glassTokens(await readFile(resolve(root, "../js-ui/src/themes/glass.css"), "utf8"), "jso")
+  glassTokens(await readFile(resolve(uiRoot, "src/themes/glass.css"), "utf8"), "jso")
 );
 await writeFile(glassPath, glass);
 
