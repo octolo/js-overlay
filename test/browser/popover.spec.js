@@ -78,6 +78,38 @@ test("flips above the trigger near the viewport edge and updates appearance", as
   await expect(popover).toHaveCSS("border-radius", "12px");
 });
 
+test("stays aligned with the trigger inside a transformed containing block", async ({ page }) => {
+  await page.setContent(`
+    <div id="bar" style="position:absolute; left:50%; top:40px; width:420px; transform:translateX(-50%)">
+      <button id="trigger" type="button" style="width:180px; height:40px">Settings</button>
+      <section id="content"><button id="inside">Save</button></section>
+    </div>
+  `);
+  await page.addStyleTag({ path: resolve("packages/core/src/base.css") });
+  await page.addScriptTag({ path: resolve("packages/core/browser/js-overlay.js") });
+  await page.evaluate(() => {
+    window.popover = JSOverlay.createPopover(
+      document.querySelector("#trigger"),
+      document.querySelector("#content"),
+      { label: "Settings", mount: document.querySelector("#bar") }
+    );
+  });
+
+  await page.locator("#trigger").click();
+  const alignment = await page.evaluate(() => {
+    const trigger = document.querySelector("#trigger").getBoundingClientRect();
+    const popover = document.querySelector(".jso-popover").getBoundingClientRect();
+    return {
+      left: Math.round(popover.left - trigger.left),
+      top: Math.round(popover.top - trigger.bottom)
+    };
+  });
+
+  expect(alignment.left).toBe(0);
+  expect(alignment.top).toBeGreaterThanOrEqual(0);
+  expect(alignment.top).toBeLessThan(12);
+});
+
 test("destroy restores content and trigger attributes while preserving other controls", async ({ page }) => {
   await page.locator("#trigger").evaluate((trigger) => {
     trigger.setAttribute("aria-controls", `${trigger.getAttribute("aria-controls")} another-panel`);
