@@ -1,7 +1,7 @@
+import { escapeHtml, iconPreview, resolveIcon } from "@octolo/js-ui";
 import type {
   ContextMenuClassNames,
   MenuAction,
-  MenuIcon,
   MenuItem
 } from "../types.ts";
 
@@ -37,32 +37,8 @@ export function resolveAction(item: MenuItem): MenuAction | undefined {
   return item.action ?? item.function;
 }
 
-/** Normalize `icon` string | { class, text } for rendering. */
-export function resolveIcon(
-  icon: string | MenuIcon | undefined,
-  globalClass?: string
-): { className: string; text: string } | null {
-  if (icon == null || icon === "") return null;
-  if (typeof icon === "string") {
-    return { className: globalClass ?? "", text: icon };
-  }
-  const text = icon.text ?? "";
-  const className = [globalClass, icon.class].filter(Boolean).join(" ");
-  if (!text && !icon.class) return null;
-  return { className, text };
-}
-
-export function iconPreview(icon: string | MenuIcon | undefined): string {
-  if (icon == null || icon === "") return "";
-  if (typeof icon === "string") return icon;
-  return icon.text ?? "";
-}
+export { iconPreview, resolveIcon };
 
 export function escapeText(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  return escapeHtml(value);
 }

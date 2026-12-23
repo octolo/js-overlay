@@ -1,16 +1,7 @@
+import { applyAppearance, applySpacing, validateColor, validateRadius } from "@octolo/js-ui";
 import type { ElementAppearance, MenuItemStyle } from "../types.ts";
 
-export function validateColor(value: string | undefined, name: string): void {
-  if (value !== undefined && value !== "" && !CSS.supports("color", value)) {
-    throw new TypeError(`Invalid CSS color for ${name}: ${value}`);
-  }
-}
-
-export function validateRadius(radius: string | undefined): void {
-  if (radius !== undefined && !CSS.supports("border-radius", radius)) {
-    throw new TypeError(`Invalid CSS border radius: ${radius}`);
-  }
-}
+export { validateColor, validateRadius };
 
 function styleColor(value: string | undefined): string | undefined {
   return value === "" ? undefined : value;
@@ -177,14 +168,10 @@ export function applyOverlaySpacing(
   element: HTMLElement,
   options: { padding?: string; margin?: string }
 ): void {
-  for (const name of ["padding", "margin"] as const) {
-    const value = options[name];
-    if (!value) continue;
-    if (!CSS.supports(name, value)) {
-      throw new TypeError(`Invalid CSS ${name}: ${value}`);
-    }
-    element.style[name] = value;
-  }
+  const spacing: { padding?: string; margin?: string } = {};
+  if (options.padding) spacing.padding = options.padding;
+  if (options.margin) spacing.margin = options.margin;
+  applySpacing(element, spacing);
 }
 
 /** Paint appearance onto the element that owns it. */
@@ -192,7 +179,7 @@ export function applyElementAppearance(
   element: HTMLElement,
   appearance: ElementAppearance
 ): void {
-  if (appearance.theme) element.dataset.jsoTheme = appearance.theme;
+  if (appearance.theme) applyAppearance(element, { theme: appearance.theme, prefix: "jso" });
   if (appearance.size === "small") {
     element.style.fontSize = "12px";
     element.style.setProperty("--jso-icon-size", "1.25rem");
@@ -204,14 +191,7 @@ export function applyElementAppearance(
     validateRadius(appearance.radius);
     element.style.borderRadius = appearance.radius;
   }
-  for (const name of ["padding", "margin"] as const) {
-    const value = appearance[name];
-    if (value === undefined) continue;
-    if (!CSS.supports(name, value)) {
-      throw new TypeError(`Invalid CSS ${name}: ${value}`);
-    }
-    element.style[name] = value;
-  }
+  applySpacing(element, appearance);
   if (appearance.wrapLabels === true) element.dataset.jsoWrapLabels = "true";
   if (appearance.wrapLabels === false) element.dataset.jsoWrapLabels = "false";
   if (appearance.style) applyItemStyle(element, appearance.style);

@@ -14,12 +14,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          path: js-overlay
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-ui
+          path: js-ui
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-builder
+          path: js-builder
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
+      - run: npm ci
+        working-directory: js-ui
+      - run: npm run build
+        working-directory: js-ui
+      - run: npm ci
+        working-directory: js-builder
+      - run: npm run build
+        working-directory: js-builder
       - name: Verify release versions
+        working-directory: js-overlay
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -43,9 +62,13 @@ jobs:
             }
           ' "$version"
       - run: npm ci
+        working-directory: js-overlay
       - run: npm test
+        working-directory: js-overlay
       - run: npm run typecheck
+        working-directory: js-overlay
       - name: Publish all packages
+        working-directory: js-overlay
         run: |
           for package in core builder react vue web-component; do
             npm publish --workspace="packages/$package" --access public

@@ -1,13 +1,15 @@
 /* Frost lives on ::before so the scrolling surface is not a fixed containing
    block. A filter on the menu itself trapped submenus inside overflow clips. */
 .jso-context-menu[data-jso-theme="glass"] {
+  /* js-ui:glass-tokens:start */
   --jso-radius: 0.75rem;
   --jso-bg-blur: 18px;
   --jso-glass-bg-alpha: 48%;
   --jso-glass-border-alpha: 62%;
   --jso-glass-hover-alpha: 8%;
-  --jso-glass-separator-alpha: 14%;
   --jso-bg-saturate: 1.8;
+/* js-ui:glass-tokens:end */
+  --jso-glass-separator-alpha: 14%;
   --jso-surface-filter: blur(
     var(--jso-custom-bg-blur, var(--jso-bg-blur))
   ) saturate(var(--jso-bg-saturate, 1.8));

@@ -4,6 +4,8 @@ import { mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+await import("./sync-ui-css.js");
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const core = resolve(root, "packages/core");
 const builder = resolve(root, "packages/builder");

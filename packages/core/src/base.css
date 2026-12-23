@@ -585,11 +585,13 @@
   cursor: default;
 }
 
+/* js-ui:layout:start */
 .jso-row {
   display: flex;
   align-items: center;
   gap: 0;
   min-width: 0;
+  overflow: clip;
 }
 
 .jso-row[data-jso-columns] {
@@ -611,10 +613,6 @@
   box-sizing: border-box;
 }
 
-.jso-row {
-  overflow: clip;
-}
-
 .jso-grow {
   flex: 1 1 auto;
   min-width: 0;
@@ -627,6 +625,34 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.jso-row[data-jso-border],
+.jso-block[data-jso-border] {
+  border: 0 solid var(--jso-custom-border, var(--jso-border, currentColor));
+}
+
+:is(.jso-row, .jso-block):is([data-jso-border="top"], [data-jso-border="all"]) {
+  border-top-width: var(--jso-border-width, 1px);
+}
+
+:is(.jso-row, .jso-block):is([data-jso-border="right"], [data-jso-border="all"]) {
+  border-right-width: var(--jso-border-width, 1px);
+}
+
+:is(.jso-row, .jso-block):is([data-jso-border="bottom"], [data-jso-border="all"]) {
+  border-bottom-width: var(--jso-border-width, 1px);
+}
+
+:is(.jso-row, .jso-block):is([data-jso-border="left"], [data-jso-border="all"]) {
+  border-left-width: var(--jso-border-width, 1px);
+}
+
+@media (max-width: 40rem) {
+  .jso-row[data-jso-columns] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* js-ui:layout:end */
 
 .jso-external {
   flex: 1 1 auto;
@@ -641,12 +667,6 @@
 .jso-row > .jso-external,
 .jso-row > .jso-grow {
   align-self: stretch;
-}
-
-@media (max-width: 40rem) {
-  .jso-row[data-jso-columns] {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .jso-tooltip-close {
@@ -708,35 +728,6 @@
 .jso-context-menu.large {
   --jso-font-size: 15px;
   --jso-icon-size: 1.75rem;
-}
-
-.jso-row[data-jso-border],
-.jso-block[data-jso-border] {
-  border: 0 solid var(--jso-custom-border, var(--jso-border, currentColor));
-}
-
-:is(.jso-row, .jso-block):is(
-  [data-jso-border="top"], [data-jso-border="all"]
-) {
-  border-top-width: var(--jso-border-width, 1px);
-}
-
-:is(.jso-row, .jso-block):is(
-  [data-jso-border="right"], [data-jso-border="all"]
-) {
-  border-right-width: var(--jso-border-width, 1px);
-}
-
-:is(.jso-row, .jso-block):is(
-  [data-jso-border="bottom"], [data-jso-border="all"]
-) {
-  border-bottom-width: var(--jso-border-width, 1px);
-}
-
-:is(.jso-row, .jso-block):is(
-  [data-jso-border="left"], [data-jso-border="all"]
-) {
-  border-left-width: var(--jso-border-width, 1px);
 }
 
 .jso-context-menu *,

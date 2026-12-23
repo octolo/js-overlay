@@ -14,14 +14,34 @@ jobs:
   lint:
     name: Lint and typecheck
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js-overlay
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          path: js-overlay
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-ui
+          path: js-ui
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-builder
+          path: js-builder
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: npm
+      - run: npm ci
+        working-directory: js-ui
+      - run: npm run build
+        working-directory: js-ui
+      - run: npm ci
+        working-directory: js-builder
+      - run: npm run build
+        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Lint
@@ -34,6 +54,9 @@ jobs:
   tests:
     name: Unit tests (Node.js ${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js-overlay
     strategy:
       fail-fast: false
       matrix:
@@ -41,11 +64,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          path: js-overlay
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-ui
+          path: js-ui
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-builder
+          path: js-builder
       - name: Set up build Node.js
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: npm
+      - run: npm ci
+        working-directory: js-ui
+      - run: npm run build
+        working-directory: js-ui
+      - run: npm ci
+        working-directory: js-builder
+      - run: npm run build
+        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Build packages and examples
@@ -60,14 +100,34 @@ jobs:
   browser:
     name: Browser tests (Chromium)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js-overlay
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          path: js-overlay
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-ui
+          path: js-ui
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-builder
+          path: js-builder
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: npm
+      - run: npm ci
+        working-directory: js-ui
+      - run: npm run build
+        working-directory: js-ui
+      - run: npm ci
+        working-directory: js-builder
+      - run: npm run build
+        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Install Chromium
@@ -81,21 +141,41 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results
-          path: test-results/
+          path: js-overlay/test-results/
           if-no-files-found: ignore
 
   package:
     name: Check npm packages
     needs: [lint, tests, browser]
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js-overlay
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          path: js-overlay
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-ui
+          path: js-ui
+      - uses: actions/checkout@v6
+        with:
+          repository: octolo/js-builder
+          path: js-builder
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: npm
+      - run: npm ci
+        working-directory: js-ui
+      - run: npm run build
+        working-directory: js-ui
+      - run: npm ci
+        working-directory: js-builder
+      - run: npm run build
+        working-directory: js-builder
       - name: Install dependencies
         run: npm ci
       - name: Build packages and examples

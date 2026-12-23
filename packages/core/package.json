@@ -47,6 +47,7 @@
     "**/*.css"
   ],
   "dependencies": {
+    "@octolo/js-ui": "file:../../../js-ui",
     "dompurify": "^3.3.0"
   }
 }

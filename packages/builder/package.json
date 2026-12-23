@@ -24,6 +24,7 @@
     "src/style.css"
   ],
   "dependencies": {
+    "@octolo/js-builder": "file:../../../js-builder",
     "@octolo/js-overlay": "^0.7.0"
   },
   "license": "MIT",

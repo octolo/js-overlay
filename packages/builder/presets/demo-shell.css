@@ -1,3 +1,4 @@
+/* js-builder:demo-tokens:start */
 :root {
   color-scheme: light dark;
   --demo-bg: #f3f5f9;
@@ -11,30 +12,6 @@
   --demo-on-accent: #fff;
   --demo-shadow: 0 18px 48px rgb(34 45 70 / 9%);
   --demo-header-height: 4.5rem;
-}
-
-:root,
-body.jso-demo .jsob {
-  --jsob-page: var(--demo-bg);
-  --jsob-text: var(--demo-text);
-  --jsob-muted: var(--demo-muted);
-  --jsob-surface: var(--demo-surface-soft);
-  --jsob-surface-strong: var(--demo-surface);
-  --jsob-border: var(--demo-border);
-  --jsob-border-strong: var(--demo-border);
-  --jsob-line: var(--demo-border);
-  --jsob-hover: var(--demo-accent-soft);
-  --jsob-mark: var(--demo-accent);
-  --jsob-accent: var(--demo-accent);
-  --jsob-outline: var(--demo-border);
-  --jsob-danger-surface: color-mix(in srgb, #b42318 18%, var(--demo-surface));
-  --jsob-note: var(--demo-muted);
-  --jsob-code: var(--demo-surface-soft);
-  --jsob-overlay: rgb(0 0 0 / 40%);
-}
-
-body.jso-demo .jsob {
-  color-scheme: inherit;
 }
 
 :root[data-demo-scheme="light"] {
@@ -72,6 +49,31 @@ body.jso-demo .jsob {
     --demo-on-accent: #11151e;
     --demo-shadow: 0 22px 56px rgb(0 0 0 / 32%);
   }
+}
+/* js-builder:demo-tokens:end */
+
+:root,
+body.jso-demo .jsob {
+  --jsob-page: var(--demo-bg);
+  --jsob-text: var(--demo-text);
+  --jsob-muted: var(--demo-muted);
+  --jsob-surface: var(--demo-surface-soft);
+  --jsob-surface-strong: var(--demo-surface);
+  --jsob-border: var(--demo-border);
+  --jsob-border-strong: var(--demo-border);
+  --jsob-line: var(--demo-border);
+  --jsob-hover: var(--demo-accent-soft);
+  --jsob-mark: var(--demo-accent);
+  --jsob-accent: var(--demo-accent);
+  --jsob-outline: var(--demo-border);
+  --jsob-danger-surface: color-mix(in srgb, #b42318 18%, var(--demo-surface));
+  --jsob-note: var(--demo-muted);
+  --jsob-code: var(--demo-surface-soft);
+  --jsob-overlay: rgb(0 0 0 / 40%);
+}
+
+body.jso-demo .jsob {
+  color-scheme: inherit;
 }
 
 body.jso-demo .jdf-form {

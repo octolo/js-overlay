@@ -30,19 +30,23 @@ import type { RGB } from "../src/palette.ts";
 import {
   createSettingsFormConfig
 } from "./settings-config.ts";
+import {
+  fieldName,
+  flattenFormValues,
+  isHexColor,
+  isOneOf,
+  isRecord,
+  requireElement,
+  viewPanels,
+  workspaceView
+} from "@octolo/js-builder";
+import type {
+  DemoFramework,
+  DemoScheme,
+  DemoView,
+  WorkspacePanel
+} from "@octolo/js-builder";
 
-type DemoScheme = "auto" | "light" | "dark";
-type DemoFramework = "vanilla" | "vanilla-classic" | "react" | "vue";
-type DemoView =
-  | "builder"
-  | "playground"
-  | "code"
-  | "builder-playground"
-  | "builder-code"
-  | "playground-code"
-  | "all"
-  | "none";
-type WorkspacePanel = "builder" | "playground" | "code";
 type LegacyRadiusPreset = "default" | "soft" | "rounded";
 
 interface DemoPreferences {
@@ -139,14 +143,6 @@ const frameworks: PresetSummary[] = [
   }
 ];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function fieldName(name: string): string {
-  return name.endsWith(".value") ? name.slice(0, -".value".length) : name;
-}
-
 function resetPresetControl(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof HTMLElement)) return null;
   if (target.dataset.fieldServiceAction === "resetPreset") return target;
@@ -164,32 +160,6 @@ function consumeResetPreset(target: EventTarget | null): boolean {
     control.checked = false;
   }
   return true;
-}
-
-function flattenFormValues(values: FormValues): FormValues {
-  const next: FormValues = {};
-  for (const [key, value] of Object.entries(values)) {
-    next[key] = isRecord(value) && "value" in value ? value.value as FormValues[string] : value;
-  }
-  return next;
-}
-
-function isHexColor(value: unknown): value is string {
-  return typeof value === "string" && parseHexColor(value) !== undefined;
-}
-
-function requireElement<Element extends HTMLElement>(
-  element: Element | null
-): Element {
-  if (!element) throw new TypeError("Missing demo shell control");
-  return element;
-}
-
-function isOneOf<Value extends string>(
-  value: unknown,
-  values: readonly Value[]
-): value is Value {
-  return typeof value === "string" && values.includes(value as Value);
 }
 
 function stripAdvancedColorLocks(style: MenuItemStyle): MenuItemStyle {
@@ -378,35 +348,6 @@ function clearDemoLocalStorage(): void {
     if (key?.startsWith("jso-demo")) keys.push(key);
   }
   for (const key of keys) localStorage.removeItem(key);
-}
-
-function viewPanels(view: DemoView): Set<WorkspacePanel> {
-  if (view === "none") return new Set();
-  if (view === "all") return new Set(["builder", "playground", "code"]);
-  if (view === "builder-playground") {
-    return new Set(["builder", "playground"]);
-  }
-  if (view === "builder-code") {
-    return new Set(["builder", "code"]);
-  }
-  if (view === "playground-code") {
-    return new Set(["playground", "code"]);
-  }
-  return new Set([view]);
-}
-
-function workspaceView(panels: Set<WorkspacePanel>): DemoView {
-  if (panels.size === 0) return "none";
-  if (panels.size === 3) return "all";
-  const builder = panels.has("builder");
-  const playground = panels.has("playground");
-  const code = panels.has("code");
-  if (builder && playground) return "builder-playground";
-  if (builder && code) return "builder-code";
-  if (playground && code) return "playground-code";
-  if (builder) return "builder";
-  if (playground) return "playground";
-  return "code";
 }
 
 function isMenuSize(value: unknown): value is MenuSize {
