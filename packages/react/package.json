@@ -1,6 +1,6 @@
 {
   "name": "@octolo/js-overlay-react",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "React wrapper for js-overlay.",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "dist"
   ],
   "dependencies": {
-    "@octolo/js-overlay": "^0.8.1"
+    "@octolo/js-overlay": "^0.8.2"
   },
   "peerDependencies": {
     "react": ">=18",
