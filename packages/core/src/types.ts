@@ -410,6 +410,8 @@ export interface PopoverOptions extends OverlayAppearanceOptions {
   itemStyle?: MenuItemStyle;
   /** Host element for the popover DOM. Default: dialog layer or `document.body`. */
   mount?: HTMLElement;
+  /** Open and close only through the returned API. Defaults to false. */
+  manual?: boolean;
 }
 
 export interface HoverCardOptions extends PopoverOptions {
@@ -456,6 +458,8 @@ export interface DialogOptions extends OverlayAppearanceOptions {
   label: string;
   /** Close when the backdrop is pressed. Defaults to false. */
   closeOnBackdrop?: boolean;
+  /** Trap focus and inert the page. Defaults to true. */
+  modal?: boolean;
   /** Close on Escape. Defaults to true; false also protects underlying modals. */
   closeOnEscape?: boolean;
   /** Called after the open state changes. */
@@ -592,6 +596,8 @@ export interface Popover {
   setSize(size: OverlaySize): void;
   setColorScheme(scheme: OverlayColorScheme): void;
   setRadius(radius?: string): void;
+  setItemStyle(style?: MenuItemStyle): void;
+  setWidth(width?: string): void;
   destroy(): void;
 }
 
@@ -619,6 +625,7 @@ export interface Dialog {
   setSize(size: OverlaySize): void;
   setColorScheme(scheme: OverlayColorScheme): void;
   setRadius(radius?: string): void;
+  setItemStyle(style?: MenuItemStyle): void;
   destroy(): void;
 }
 

@@ -1,4 +1,4 @@
-import { applyItemStyle, applyOverlaySpacing, validateRadius } from "../../core/appearance.ts";
+import { applyItemStyle, applyOverlaySpacing, setItemStyle, validateRadius } from "../../core/appearance.ts";
 import { resolveOverlayMount } from "../../core/overlay.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
 import {
@@ -6,6 +6,7 @@ import {
   positionElement
 } from "../../core/positioning.ts";
 import type {
+  MenuItemStyle,
   OverlayColorScheme,
   OverlaySize,
   OverlayTheme,
@@ -24,7 +25,7 @@ const defaultPositions: TooltipPosition[] = [
 ];
 
 interface PopoverBehavior {
-  triggerClick: "toggle" | "open";
+  triggerClick: "toggle" | "open" | "none";
   focusOnOpen: boolean;
 }
 
@@ -54,9 +55,12 @@ export function createPopover(
   content: HTMLElement,
   options: PopoverOptions
 ): Popover {
+  if (options.manual !== undefined && typeof options.manual !== "boolean") {
+    throw new TypeError("Popover manual must be a boolean");
+  }
   return createPopoverWithBehavior(trigger, content, options, {
-    triggerClick: "toggle",
-    focusOnOpen: true
+    triggerClick: options.manual ? "none" : "toggle",
+    focusOnOpen: !options.manual
   });
 }
 
@@ -202,7 +206,9 @@ export function createPopoverWithBehavior(
     }
   }
 
-  trigger.addEventListener("click", onTriggerClick);
+  if (behavior.triggerClick !== "none") {
+    trigger.addEventListener("click", onTriggerClick);
+  }
 
   function restoreTriggerAttributes(): void {
     if (trigger.getAttribute("aria-haspopup") === "dialog") {
@@ -262,11 +268,29 @@ export function createPopoverWithBehavior(
       else element.style.setProperty("border-radius", radius);
       position();
     },
+    setItemStyle(style?: MenuItemStyle) {
+      ensureAlive();
+      setItemStyle(element, style);
+      position();
+    },
+    setWidth(width?: string) {
+      ensureAlive();
+      if (width === undefined) {
+        element.style.removeProperty("width");
+        element.style.removeProperty("--jso-width");
+      } else {
+        element.style.width = width;
+        element.style.setProperty("--jso-width", width);
+      }
+      position();
+    },
     destroy() {
       if (destroyed) return;
       setOpen(false, true);
       destroyed = true;
-      trigger.removeEventListener("click", onTriggerClick);
+      if (behavior.triggerClick !== "none") {
+        trigger.removeEventListener("click", onTriggerClick);
+      }
 
       restoreTriggerAttributes();
 

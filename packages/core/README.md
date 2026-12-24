@@ -27,11 +27,13 @@ Their default is the Unicode character `›` with semibold weight. It inherits
 the text color and mirrors in RTL, without SVG or CSS-drawn shapes.
 
 Overlay surfaces clip their content to the configured rounded outline.
-Menus and popovers retain native scrolling; dialogs, drawers and lightboxes
-scroll their content containers. Toasts and snackbars clip progress bars and
-other children at their outer border. Tooltips use an inner clipped row so
-their positioning arrow remains visible outside the surface. Fixed submenus
-and separately mounted overlays remain independent of this content clipping.
+Menus, popovers, dialogs, drawers and lightboxes scroll on the surface itself.
+Pass the content element directly to `createDialog`, `createDrawer`,
+`createPopover` or `createTooltip`; the overlay is the only wrapper.
+Toasts and snackbars clip progress bars and other children at their outer
+border. Tooltips use an inner clipped row so their positioning arrow remains
+visible outside the surface. Fixed submenus and separately mounted overlays
+remain independent of this content clipping.
 
 ## Layout helpers
 
@@ -224,11 +226,13 @@ restores the original inline styles and accessibility attributes.
 ## Modal dialog
 
 `createDialog` moves an existing content element into a centered modal. The
-dialog traps keyboard focus, makes the rest of the document inert, and locks
-document scrolling while open. Escape closes the topmost active overlay;
-backdrop clicks do not close by default. Set `closeOnEscape: false` to disable
-Escape dismissal without closing an underlying overlay instead. This option
-also applies to drawers, lightboxes and alert dialogs.
+content sits directly in the dialog surface. The dialog traps keyboard focus,
+makes the rest of the document inert, and locks document scrolling while open.
+Set `modal: false` to skip the focus trap, inert background and scroll lock.
+Escape closes the topmost active overlay; backdrop clicks do not close by
+default. Set `closeOnEscape: false` to disable Escape dismissal without
+closing an underlying overlay instead. This option also applies to drawers,
+lightboxes and alert dialogs.
 
 ```js
 import {
@@ -269,10 +273,11 @@ const menu = createDropdownMenu(trigger, items, { mount: dialog.element });
 
 ## Drawer
 
-`createDrawer` reuses the modal Dialog lifecycle and places its panel against
-the left, right, or bottom viewport edge. It traps focus, makes the background
-inert, and locks scrolling while open. The panel slides in unless the user
-prefers reduced motion.
+`createDrawer` reuses the Dialog lifecycle and places its panel against
+the left, right, or bottom viewport edge. The default is modal: it traps
+focus, makes the background inert, and locks scrolling while open. Set
+`modal: false` to keep the rest of the page interactive. The panel slides in
+unless the user prefers reduced motion.
 
 ```js
 import { createDrawer } from "@octolo/js-overlay";
@@ -441,10 +446,11 @@ action label and `closeLabel` should be localized for the application.
 
 `createPopover` displays interactive DOM content in a non-modal dialog anchored
 to a trigger. The trigger toggles it on click; Escape and pointer interaction
-outside the trigger and popover dismiss it. Opening moves focus to the dialog;
-Escape or a programmatic close restores focus when it was inside. It does not
-trap focus. Supply a non-empty accessible `label` and an `HTMLElement` from the
-same document as the trigger:
+outside the trigger and popover dismiss it. Set `manual: true` when the host
+opens and closes the popover itself, for example a combobox. Opening moves
+focus to the dialog unless `manual` is set; Escape or a programmatic close
+restores focus when it was inside. It does not trap focus. Supply a non-empty
+accessible `label` and an `HTMLElement` from the same document as the trigger:
 
 ```js
 import { createPopover } from "@octolo/js-overlay";

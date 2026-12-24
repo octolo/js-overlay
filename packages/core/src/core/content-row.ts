@@ -1,5 +1,5 @@
 import { applyElementAppearance, validateColor } from "./appearance.ts";
-import { resolveIcon } from "./dom.ts";
+import { createIcon } from "@octolo/js-ui";
 import { createLayoutElement } from "./layout.ts";
 import { appendExternalContent } from "./external-content.ts";
 import type {
@@ -56,13 +56,12 @@ export function createRowIcon(
   className = "jso-icon",
   iconClass?: string
 ): HTMLElement | null {
-  const icon = resolveIcon(value, iconClass);
-  if (!icon) return null;
-  const element = doc.createElement("span");
-  element.className = [icon.className, className].filter(Boolean).join(" ");
-  element.textContent = icon.text;
-  element.setAttribute("aria-hidden", "true");
-  return element;
+  return createIcon(value, {
+    doc,
+    prefix: "jso",
+    ...(iconClass === undefined ? {} : { iconClass }),
+    ...(className && className !== "jso-icon" ? { className } : {})
+  });
 }
 
 export function createRowAction(

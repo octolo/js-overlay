@@ -148,6 +148,41 @@ export function applyItemStyle(element: HTMLElement, style: MenuItemStyle): void
   if (style.underline) element.style.setProperty("--jso-label-decoration", "underline");
 }
 
+const itemStyleProperties = [
+  "--jso-custom-bg",
+  "--jso-custom-border",
+  "--jso-custom-badge-bg",
+  "--jso-custom-badge-color",
+  "--jso-item-color",
+  "--jso-item-hover-bg",
+  "--jso-item-hover-color",
+  "--jso-custom-bg-opacity",
+  "--jso-resolved-bg",
+  "--jso-custom-border-opacity",
+  "--jso-resolved-border",
+  "--jso-custom-badge-bg-opacity",
+  "--jso-resolved-badge-bg",
+  "--jso-custom-badge-color-opacity",
+  "--jso-resolved-badge-color",
+  "--jso-item-color-opacity",
+  "--jso-resolved-item-color",
+  "--jso-item-hover-bg-opacity",
+  "--jso-resolved-item-hover-bg",
+  "--jso-item-hover-color-opacity",
+  "--jso-resolved-item-hover-color",
+  "--jso-custom-bg-blur",
+  "--jso-item-hover-filter",
+  "--jso-custom-border-width",
+  "--jso-label-weight",
+  "--jso-label-style",
+  "--jso-label-decoration"
+] as const;
+
+export function setItemStyle(element: HTMLElement, style?: MenuItemStyle): void {
+  for (const property of itemStyleProperties) element.style.removeProperty(property);
+  if (style) applyItemStyle(element, style);
+}
+
 /** Keep the glass frost as tall as the visible scrolling surface. */
 export function syncGlassFrostHeight(element: HTMLElement): void {
   if (typeof element.clientHeight !== "number") return;

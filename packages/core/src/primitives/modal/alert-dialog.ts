@@ -218,6 +218,9 @@ export function createAlertDialog(
     setRadius(radius?: string) {
       dialog.setRadius(radius);
     },
+    setItemStyle(style) {
+      dialog.setItemStyle(style);
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;

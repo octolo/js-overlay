@@ -35,6 +35,10 @@ function coreGlobal() {
 export const createContextMenu = api.createContextMenu;
 export const createContextMenuDiscovery = api.createContextMenuDiscovery;
 export const createTooltipDiscovery = api.createTooltipDiscovery;
+export const createDialog = api.createDialog;
+export const createDrawer = api.createDrawer;
+export const createPopover = api.createPopover;
+export const createTooltip = api.createTooltip;
 export const DEFAULT_CLASS_NAMES = api.DEFAULT_CLASS_NAMES;
 export const escapeText = api.escapeText;
 export const sanitizeHref = api.sanitizeHref;

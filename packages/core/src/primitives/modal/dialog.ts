@@ -1,9 +1,10 @@
-import { applyItemStyle, applyOverlaySpacing, validateRadius } from "../../core/appearance.ts";
+import { applyItemStyle, applyOverlaySpacing, setItemStyle, validateRadius } from "../../core/appearance.ts";
 import { registerModal } from "../../core/modal-manager.ts";
 import { registerOverlay } from "../../core/overlay-manager.ts";
 import type {
   Dialog,
   DialogOptions,
+  MenuItemStyle,
   OverlayColorScheme,
   OverlaySize,
   OverlayTheme
@@ -44,6 +45,10 @@ export function createDialog(
     throw new TypeError("Dialog label must be a non-empty string");
   }
   validateRadius(options.radius);
+  if (options.modal !== undefined && typeof options.modal !== "boolean") {
+    throw new TypeError("Dialog modal must be a boolean");
+  }
+  const modal = options.modal !== false;
 
   const layer = doc.createElement("div");
   layer.className = "jso-dialog-layer";
@@ -58,7 +63,7 @@ export function createDialog(
   element.dataset.jsoTheme = options.theme ?? "default";
   element.dataset.jsoColorScheme = options.colorScheme ?? "auto";
   element.setAttribute("role", "dialog");
-  element.setAttribute("aria-modal", "true");
+  element.setAttribute("aria-modal", String(modal));
   element.setAttribute("aria-label", options.label);
   element.tabIndex = -1;
   if (options.itemStyle) applyItemStyle(element, options.itemStyle);
@@ -67,12 +72,9 @@ export function createDialog(
     element.style.setProperty("border-radius", options.radius);
   }
 
-  const contentContainer = doc.createElement("div");
-  contentContainer.className = "jso-dialog-content";
   const placeholder = doc.createComment("jso-dialog-content");
   content.parentNode?.insertBefore(placeholder, content);
-  contentContainer.append(content);
-  element.append(contentContainer);
+  element.append(content);
   layer.append(element);
   mount.append(layer);
 
@@ -143,9 +145,11 @@ export function createDialog(
     layer.hidden = false;
     element.classList.add("jso-is-active");
     mount.append(layer);
-    modalRegistration = registerModal(doc, layer);
-    doc.addEventListener("focusin", onFocusIn, true);
-    element.addEventListener("keydown", onKeyDown);
+    if (modal) {
+      modalRegistration = registerModal(doc, layer);
+      doc.addEventListener("focusin", onFocusIn, true);
+      element.addEventListener("keydown", onKeyDown);
+    }
     unregisterOverlay = registerOverlay(doc, () => {
       if (options.closeOnEscape !== false) setOpen(false);
     }, {
@@ -222,11 +226,15 @@ export function createDialog(
       if (radius === undefined) element.style.removeProperty("border-radius");
       else element.style.setProperty("border-radius", radius);
     },
+    setItemStyle(style?: MenuItemStyle) {
+      ensureAlive();
+      setItemStyle(element, style);
+    },
     destroy() {
       if (destroyed) return;
       setOpen(false);
       destroyed = true;
-      if (content.parentNode === contentContainer) {
+      if (content.parentNode === element) {
         if (placeholder.parentNode) {
           placeholder.parentNode.replaceChild(content, placeholder);
         } else {
