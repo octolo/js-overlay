@@ -1,12 +1,41 @@
-import {
-  createClassicDocument,
-  defaultDemoCodeSources,
-  ensureFrameworkPreview,
-  initializePresetPage as mountPresetPage,
-  initializeSourceSwitch as bindSourceSwitch,
-  isRecord,
-  validatePresetRecords
-} from "@octolo/js-builder";
+export function showInitializationError(error) {
+  const message = document.createElement("pre");
+  message.className = "demo-error";
+  message.textContent =
+    `Demo initialization failed: ${error instanceof Error ? error.message : String(error)}`;
+  document.body.prepend(message);
+  document.documentElement.dataset.demoError = "true";
+  console.error(error);
+}
+
+function decodeHash() {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
+const demoScriptLoads = new Map();
+
+function loadDemoScript(url) {
+  const existing = demoScriptLoads.get(url);
+  if (existing) return existing;
+  const pending = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.addEventListener("load", resolve, { once: true });
+    script.addEventListener(
+      "error",
+      () => reject(new Error(`Unable to load ${url}`)),
+      { once: true }
+    );
+    document.head.append(script);
+  });
+  demoScriptLoads.set(url, pending);
+  pending.catch(() => demoScriptLoads.delete(url));
+  return pending;
+}
 
 function frameworkPreviewApi(framework) {
   return framework === "react"
@@ -14,15 +43,25 @@ function frameworkPreviewApi(framework) {
     : globalThis.JSOverlayVuePreview;
 }
 
-async function ensureOverlayPreview(framework) {
-  await ensureFrameworkPreview({
-    framework,
-    previewApi: frameworkPreviewApi,
-    bundleUrl: (name) => new URL(
-      `../browser/js-overlay-${name}-preview.js`,
-      document.baseURI
-    ).href
-  });
+async function ensureFrameworkPreview(framework) {
+  if (framework !== "react" && framework !== "vue") return;
+  const existing = frameworkPreviewApi(framework);
+  if (existing && typeof existing.mountPreview === "function") return;
+  const bundleUrl = new URL(
+    `../browser/js-overlay-${framework}-preview.js`,
+    document.baseURI
+  ).href;
+  await loadDemoScript(bundleUrl);
+  const loaded = frameworkPreviewApi(framework);
+  if (!loaded || typeof loaded.mountPreview !== "function") {
+    throw new TypeError(
+      `${framework} preview bundle did not expose mountPreview`
+    );
+  }
+}
+
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 const componentCatalog = [
@@ -41,10 +80,25 @@ const componentCatalog = [
 ].map(([id, title, description]) => ({ id, title, description, category: "Component" }));
 
 export function validatePresets(value) {
-  return validatePresetRecords(value, (preset) =>
-    isRecord(preset.config) &&
-    componentCatalog.some((component) => component.id === preset.config.kind)
-  );
+  if (!Array.isArray(value)) throw new TypeError("Invalid preset catalog");
+  const ids = new Set();
+  for (const preset of value) {
+    if (
+      !isRecord(preset) ||
+      typeof preset.id !== "string" ||
+      !preset.id ||
+      typeof preset.title !== "string" ||
+      typeof preset.description !== "string" ||
+      typeof preset.category !== "string" ||
+      !isRecord(preset.config) ||
+      !componentCatalog.some((component) => component.id === preset.config.kind)
+    ) {
+      throw new TypeError("Invalid preset record");
+    }
+    if (ids.has(preset.id)) throw new TypeError(`Duplicate preset id: ${preset.id}`);
+    ids.add(preset.id);
+  }
+  return value;
 }
 
 function expandConfig(value) {
@@ -66,13 +120,29 @@ function expandConfig(value) {
   );
 }
 
-function classicDocument(script, title) {
-  return createClassicDocument({
-    title,
-    stylesheets: ["./node_modules/@octolo/js-overlay/src/style.css"],
-    scripts: ["./node_modules/@octolo/js-overlay/browser/js-overlay.js"],
-    inlineScript: script
-  });
+function createClassicDocument(script, title) {
+  return [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '  <meta charset="utf-8">',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+    `  <title>${globalThis.JSOverlay.escapeText(title)}</title>`,
+    '  <link rel="stylesheet"',
+    '    href="./node_modules/@octolo/js-overlay/src/style.css">',
+    "</head>",
+    "<body>",
+    '  <div id="app"></div>',
+    "  <script",
+    '    src="./node_modules/@octolo/js-overlay/browser/js-overlay.js">',
+    "  </script>",
+    "  <script>",
+    ...script.replaceAll("<", "\\u003c").split("\n")
+      .map((line) => line ? `    ${line}` : ""),
+    "  </script>",
+    "</body>",
+    "</html>"
+  ].join("\n");
 }
 
 function frameworkComponentMount(framework) {
@@ -131,7 +201,7 @@ function createFrameworkComponentCode(framework, title, label, example) {
     "}"
   ];
   if (framework === "vanilla-classic") {
-    return classicDocument([
+    return createClassicDocument([
       ...mount,
       'const dispose = mountExample(document.querySelector("#app"));'
     ].join("\n"), title);
@@ -154,12 +224,28 @@ function createFrameworkComponentCode(framework, title, label, example) {
     .join("\n");
 }
 
+function createWorkspaceTitle(text) {
+  const heading = document.createElement("h2");
+  heading.className = "demo-workspace-panel-title";
+  heading.textContent = text;
+  return heading;
+}
+
+function wrapWorkspacePanel(panel, className, title) {
+  const wrapper = document.createElement("section");
+  wrapper.className = `demo-workspace-panel ${className}`;
+  panel.replaceWith(wrapper);
+  wrapper.append(
+    typeof title === "string" ? createWorkspaceTitle(title) : title,
+    panel
+  );
+}
+
 function renderedComponentHTML(snapshots) {
   const elements = Array.from(
     document.querySelectorAll("[data-jso-theme]")
   ).filter((element) =>
-    !element.closest(".demo-header, .demo-settings, .jsob-action-menu, [data-demo-control], .jdf-form, [data-editor]") &&
-    !element.querySelector(".jdf-select-api-panel, [data-editor]") &&
+    !element.closest(".demo-header, .demo-settings-drawer, .jsob-action-menu, [data-demo-control]") &&
     !element.parentElement?.closest("[data-jso-theme]")
   );
   const roots = new Set(elements.map((element) =>
@@ -175,82 +261,215 @@ function renderedComponentHTML(snapshots) {
 
 function initializeSourceSwitch(panel) {
   const html = panel.querySelector("#demo-html");
+  const jsPanel = panel.querySelector("#demo-js-panel");
   const htmlPanel = panel.querySelector("#demo-html-panel");
-  if (!(html instanceof HTMLElement) || !(htmlPanel instanceof HTMLElement)) {
+  if (!(html instanceof HTMLElement) ||
+    !(jsPanel instanceof HTMLElement) ||
+    !(htmlPanel instanceof HTMLElement)) {
     throw new TypeError("Missing code source panels");
   }
   const snapshots = new WeakMap();
-  bindSourceSwitch(panel, defaultDemoCodeSources, (visibleId) => {
+  const updateHTML = () => {
     const markup = renderedComponentHTML(snapshots);
-    if (visibleId !== "html" || htmlPanel.hidden) return;
+    if (htmlPanel.hidden) return;
     const source = [
       "<!-- Last rendered DOM: open or interact with the preview to update it. -->",
       markup
     ].filter(Boolean).join("\n\n");
     if (html.textContent !== source) html.textContent = source;
+  };
+  const observer = new MutationObserver((records) => {
+    if (records.some((record) => !panel.contains(record.target))) updateHTML();
+  });
+  const buttons = panel.querySelectorAll("[data-demo-source]");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const showHTML = button.getAttribute("data-demo-source") === "html";
+      for (const candidate of buttons) {
+        candidate.setAttribute("aria-pressed", String(candidate === button));
+      }
+      jsPanel.hidden = showHTML;
+      htmlPanel.hidden = !showHTML;
+      if (showHTML) updateHTML();
+    });
+  }
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true
   });
 }
 
 export function initializePresetPage(demoShell, presets) {
-  const presetsByComponent = new Map(componentCatalog.map((component) => [
+  const componentSelectHost = document.querySelector(
+    ".demo-component-select-host"
+  );
+  const presetSelectHost = document.createElement("div");
+  presetSelectHost.className =
+    "demo-preset-select-host demo-workspace-panel-title";
+  const frameworkSelectHost = document.querySelector(
+    ".demo-framework-select-host"
+  );
+  const builderRoot = document.querySelector("#builder");
+  const rendererRoot = document.querySelector("#preset-renderer");
+  const codePanel = document.querySelector("#demo-code-panel");
+  const code = document.querySelector("#demo-code");
+  if (
+    !(componentSelectHost instanceof HTMLElement) ||
+    !(frameworkSelectHost instanceof HTMLElement) ||
+    !(builderRoot instanceof HTMLElement) ||
+    !(rendererRoot instanceof HTMLElement) ||
+    !(codePanel instanceof HTMLElement) ||
+    !(code instanceof HTMLElement)
+  ) {
+    throw new TypeError("Missing preset browser elements");
+  }
+  initializeSourceSwitch(codePanel);
+
+  const components = componentCatalog.filter((component) =>
+    presets.some((preset) => preset.config.kind === component.id)
+  );
+  const presetsByComponent = new Map(components.map((component) => [
     component.id,
     presets.filter((preset) => preset.config.kind === component.id)
   ]));
+  const selectedPresets = new Map();
+  let presetSelector;
+  let presetComponent;
   let presetTree;
+  let selectedId = "";
+  let selectedFramework = "vanilla";
+  let refreshFrameworkSelection = () => {};
 
-  mountPresetPage({
-    demoShell,
-    presets,
-    productName: "js-overlay",
-    defaultPresetId: "complete",
-    kindOf: (preset) => preset.config.kind,
-    components: componentCatalog.filter((component) =>
-      presets.some((preset) => preset.config.kind === component.id)
-    ),
-    presetsFor: (kind) => presetsByComponent.get(kind),
-    presetId: (preset) => preset.id,
-    presetTitle: (preset) => preset.title,
-    findPreset: (id) => presets.find((preset) => preset.id === id),
-    resolvePresetId: (id) => id === "overlays" ? "dialog" : id,
-    initialCode: (preset) => JSON.stringify(preset.config, null, 2),
-    bindSourceSwitch: initializeSourceSwitch,
-    clearWorkspace() {
-      presetTree?.destroy();
-      presetTree = undefined;
-    },
-    async renderPreset(preset, reset, hosts, refreshFramework) {
-      let example;
-      refreshFramework(() => {
-        if (!example) return;
-        hosts.code.textContent = createFrameworkComponentCode(
-          currentFramework, preset.title, "", example
-        );
-        presetTree?.setFramework(currentFramework);
-      });
-      presetTree = globalThis.JSOverlayComponentTree.renderComponentTree({
-        editor: hosts.builderRoot.querySelector(".demo-mixed-editor"),
-        playground: hosts.rendererRoot,
-        demoShell,
-        presets,
-        catalog: componentCatalog,
-        expandConfig,
-        initialPreset: preset,
-        reset,
-        getFramework: () => currentFramework,
-        writeCode(next) {
-          example = next;
-          hosts.code.textContent = createFrameworkComponentCode(
-            currentFramework, preset.title, "", example
-          );
-          presetTree?.setFramework(currentFramework);
-        }
-      });
-    },
-    onFrameworkChange(framework, refresh) {
-      currentFramework = framework;
-      return ensureOverlayPreview(framework).then(refresh);
+  function clearPreset() {
+    refreshFrameworkSelection = () => {};
+    presetTree?.destroy();
+    presetTree = undefined;
+    presetSelectHost.remove();
+    const previewWrapper = rendererRoot.closest(".demo-playground-panel");
+    if (previewWrapper) previewWrapper.replaceWith(rendererRoot);
+    builderRoot.replaceChildren();
+    rendererRoot.replaceChildren();
+    codePanel.hidden = true;
+    code.textContent = "";
+    document.body.removeAttribute("data-demo-preset-kind");
+    demoShell.setWorkspaceEnabled(false);
+  }
+
+  function syncSelection(preset) {
+    const component = preset.config.kind;
+    componentSelector.setValue(component);
+    selectedPresets.set(component, preset.id);
+    if (!presetSelector || presetComponent !== component) {
+      presetSelector?.destroy();
+      presetSelector = demoShell.createSelector(
+        presetSelectHost,
+        "Preset",
+        presetsByComponent.get(component),
+        preset.id,
+        selectPreset,
+        () => selectPreset(selectedId, true)
+      );
+      presetComponent = component;
+    } else {
+      presetSelector.setValue(preset.id);
+    }
+    selectedId = preset.id;
+    document.title = `${preset.title} — js-overlay`;
+    document.body.dataset.demoPreset = preset.id;
+    code.textContent = JSON.stringify(preset.config, null, 2);
+    history.replaceState(null, "", `#${preset.id}`);
+  }
+
+  async function renderPreset(preset, reset = false) {
+    clearPreset();
+    syncSelection(preset);
+    document.body.dataset.demoPresetKind = preset.config.kind;
+    demoShell.setWorkspaceEnabled(true);
+    builderRoot.hidden = false;
+    rendererRoot.hidden = false;
+    codePanel.hidden = false;
+    const editor = document.createElement("div");
+    editor.className = "demo-mixed-editor";
+    builderRoot.append(editor);
+    wrapWorkspacePanel(editor, "demo-builder-panel", presetSelectHost);
+    wrapWorkspacePanel(rendererRoot, "demo-playground-panel", "Playground");
+    let example;
+    refreshFrameworkSelection = () => {
+      if (!example) return;
+      code.textContent = createFrameworkComponentCode(
+        selectedFramework, preset.title, "", example
+      );
+      presetTree?.setFramework(selectedFramework);
+    };
+    presetTree = globalThis.JSOverlayComponentTree.renderComponentTree({
+      editor, playground: rendererRoot, demoShell,
+      presets, catalog: componentCatalog, expandConfig,
+      initialPreset: preset, reset,
+      getFramework: () => selectedFramework,
+      writeCode(next) {
+        example = next;
+        refreshFrameworkSelection();
+      }
+    });
+  }
+
+  function selectPreset(id, reset = false) {
+    const resolvedId = id === "overlays" ? "dialog" : id;
+    const preset = presets.find((entry) => entry.id === resolvedId);
+    if (!preset) throw new TypeError(`Unknown preset: ${id}`);
+    void renderPreset(preset, reset).catch(showInitializationError);
+  }
+
+  function selectComponent(id) {
+    const options = presetsByComponent.get(id);
+    if (!options?.length) throw new TypeError(`Unknown component: ${id}`);
+    const previousId = selectedPresets.get(id);
+    const preset = options.find((entry) => entry.id === previousId) ?? options[0];
+    selectPreset(preset.id);
+  }
+
+  const requestedId = decodeHash();
+  const initialId = requestedId === "overlays" ? "dialog" : requestedId;
+  const initialPreset = presets.find((preset) => preset.id === initialId)
+    ?? presets.find((preset) => preset.id === "complete")
+    ?? presets[0];
+  if (!initialPreset) throw new TypeError("Preset catalog is empty");
+  selectedId = initialPreset.id;
+  const componentSelector = demoShell.createSelector(
+    componentSelectHost,
+    "Component",
+    components,
+    initialPreset.config.kind,
+    selectComponent
+  );
+  demoShell.createFrameworkSelector(
+    frameworkSelectHost,
+    selectedFramework,
+    (framework) => {
+      selectedFramework = framework;
+      void ensureFrameworkPreview(framework)
+        .then(() => {
+          if (selectedFramework === framework) {
+            refreshFrameworkSelection();
+          }
+        })
+        .catch((error) => {
+          if (selectedFramework === framework) {
+            showInitializationError(error);
+          }
+        });
+    }
+  );
+  window.addEventListener("hashchange", () => {
+    const hashId = decodeHash();
+    if (hashId && hashId !== selectedId) {
+      selectPreset(hashId);
     }
   });
+  const initialization = renderPreset(initialPreset);
+  void initialization.then(() => {
+    document.documentElement.dataset.demoReady = "true";
+  }).catch(showInitializationError);
 }
-
-let currentFramework = "vanilla";

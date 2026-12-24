@@ -1,4 +1,5 @@
 import { renderForm } from "@octolo/js-dynamic-form";
+import { sanitizeHref } from "@octolo/js-overlay";
 import type {
   ColorScheme,
   ElementAppearance,
@@ -7,7 +8,7 @@ import type {
   PublicMenuItem
 } from "@octolo/js-overlay";
 import { appearanceFlagsConfig } from "./markup.ts";
-import { formSelect, normalizeColorScheme, safeHref } from "@octolo/js-builder";
+import { formSelect } from "./query.ts";
 import type {
   EditableItem,
   OverlayBuilderOptions
@@ -18,10 +19,8 @@ export type EditableLeaf = Exclude<
 >;
 
 export function normalizeScheme(value: unknown): ColorScheme {
-  return normalizeColorScheme(value);
+  return value === "light" || value === "dark" ? value : "auto";
 }
-
-export { safeHref };
 
 export function normalizeSize(value: unknown): MenuSize {
   return value === "small" || value === "large" ? value : "normal";
@@ -29,6 +28,10 @@ export function normalizeSize(value: unknown): MenuSize {
 
 export function normalizeTheme(value: unknown): string {
   return typeof value === "string" && value.length > 0 ? value : "default";
+}
+
+export function safeHref(value: unknown): string {
+  return sanitizeHref(String(value ?? "")) ?? "";
 }
 
 export function childList(item: EditableItem, content = false): EditableItem[] | null {
@@ -184,7 +187,6 @@ export function configureContentMode(
 ): void {
   if (!mode) return;
   root.dataset.contentMode = mode;
-  form.dataset.contentMode = mode;
   for (const option of formSelect(form, "itemType").options) {
     const allowed = ["action", "heading", "separator", "block"].includes(option.value);
     option.hidden = !allowed;

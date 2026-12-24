@@ -30,41 +30,10 @@ glass = spliceMarkedCss(
 );
 await writeFile(glassPath, glass);
 
-function prefixBuilderCss(css, builder, demoClass) {
-  return css.replaceAll("__DEMO__", demoClass).replaceAll("__B__", builder);
-}
-
 let demo = await readFile(demoPath, "utf8");
 demo = spliceMarkedCss(
   demo,
-  "js-builder:demo-shell",
+  "js-builder:demo-tokens",
   await readFile(resolve(builderRoot, "src/demo-shell.css"), "utf8")
 );
-demo = spliceMarkedCss(
-  demo,
-  "js-builder:demo-workspace",
-  prefixBuilderCss(
-    await readFile(resolve(builderRoot, "src/demo-workspace.css"), "utf8"),
-    "jsob",
-    "jso-demo"
-  )
-);
 await writeFile(demoPath, demo);
-
-const builderStylePath = resolve(root, "packages/builder/src/style.css");
-let builderStyle = await readFile(builderStylePath, "utf8");
-builderStyle = spliceMarkedCss(
-  builderStyle,
-  "js-builder:builder-chrome",
-  await readFile(resolve(builderRoot, "src/builder-chrome.css"), "utf8")
-);
-builderStyle = spliceMarkedCss(
-  builderStyle,
-  "js-builder:builder-tree",
-  prefixBuilderCss(
-    await readFile(resolve(builderRoot, "src/builder-tree.css"), "utf8"),
-    "jsob",
-    "jso-demo"
-  )
-);
-await writeFile(builderStylePath, builderStyle);

@@ -3,13 +3,15 @@ import * as JSOverlayBuilder from "../src/index.ts";
 import { initializeDemoShell } from "./demo-shell.ts";
 import * as JSOverlayReactPreview from "./framework-preview-react.tsx";
 import * as JSOverlayVuePreview from "./framework-preview-vue.ts";
-import { bootDemoPage } from "@octolo/js-builder";
 import {
   initializePresetPage,
+  showInitializationError,
   validatePresets
 } from "./page.js";
 
 import "../../core/src/style.css";
+import "../../core/src/themes/default.css";
+import "../../core/src/themes/glass.css";
 import "../src/style.css";
 import "./demo-shell.css";
 import "@octolo/js-dynamic-form/style.css";
@@ -29,9 +31,11 @@ await import("./preset-renderers.js");
 await import("./component-capabilities.js");
 await import("./component-tree.js");
 
-bootDemoPage({
-  initializeDemoShell,
-  catalog: (globalThis as { JSOverlayPresetCatalog?: unknown }).JSOverlayPresetCatalog,
-  validatePresets,
-  initializePresetPage
-});
+try {
+  const presets = validatePresets(
+    (globalThis as { JSOverlayPresetCatalog?: unknown }).JSOverlayPresetCatalog
+  );
+  initializePresetPage(initializeDemoShell(), presets);
+} catch (error) {
+  showInitializationError(error);
+}

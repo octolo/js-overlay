@@ -1,4 +1,5 @@
-import { validateColorInput } from "@octolo/js-builder";
+import { parseHexColor } from "./palette.ts";
+import type { RGB } from "./palette.ts";
 import type { SerializableContent } from "@octolo/js-overlay";
 
 export function externalContentFields(data: FormData): { content?: SerializableContent } {
@@ -17,7 +18,25 @@ export function isStyleColor(name: string): name is typeof styleColorNames[numbe
   return styleColorNames.some((key) => key === name);
 }
 
-export { validateColorInput };
+export function validateColorInput(input: HTMLInputElement, hexOnly = false): boolean {
+  const value = input.value.trim();
+  const valid = !value || (hexOnly
+    ? parseHexColor(value) !== undefined
+    : CSS.supports("color", value));
+  const message = hexOnly
+    ? "Enter a hex color such as #2979ff." : "Enter a valid CSS color.";
+  input.setCustomValidity(valid ? "" : message);
+  if (!valid) input.reportValidity();
+  return valid;
+}
+
+export function pixelColor(pixel: Uint8ClampedArray): RGB {
+  const [red, green, blue] = pixel;
+  if (red === undefined || green === undefined || blue === undefined) {
+    throw new Error("Unable to read palette background");
+  }
+  return [red, green, blue];
+}
 
 export function validateRequiredInputs(inputs: HTMLInputElement[]): boolean {
   for (const input of inputs) {
