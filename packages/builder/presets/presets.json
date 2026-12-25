@@ -2542,5 +2542,55 @@
         "highlightPadding": 10
       }
     }
+  },
+  {
+    "id": "mini-chat",
+    "title": "Mini chat",
+    "description": "A Crisp-style launcher that opens a modal conversation.",
+    "category": "Diverse",
+    "config": {
+      "kind": "diverse",
+      "example": "mini-chat"
+    }
+  },
+  {
+    "id": "command-palette",
+    "title": "Command palette",
+    "description": "Search and run actions from a modal dialog.",
+    "category": "Diverse",
+    "config": {
+      "kind": "diverse",
+      "example": "command-palette"
+    }
+  },
+  {
+    "id": "inbox",
+    "title": "Inbox",
+    "description": "Read, delete and undo messages from a drawer.",
+    "category": "Diverse",
+    "config": {
+      "kind": "diverse",
+      "example": "inbox"
+    }
+  },
+  {
+    "id": "guided-tour",
+    "title": "Guided tour",
+    "description": "Walk through playground controls with spotlights.",
+    "category": "Diverse",
+    "config": {
+      "kind": "diverse",
+      "example": "guided-tour"
+    }
+  },
+  {
+    "id": "gallery-comments",
+    "title": "Gallery comments",
+    "description": "Open a lightbox and comment in a nested popover.",
+    "category": "Diverse",
+    "config": {
+      "kind": "diverse",
+      "example": "gallery-comments"
+    }
   }
 ]

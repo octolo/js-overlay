@@ -5,7 +5,13 @@ export type MenuAction = (
   checked?: boolean
 ) => void;
 
-export type OverlayTheme = "none" | "default" | "glass";
+export type OverlayTheme =
+  | "none"
+  | "default"
+  | "glass"
+  | "octolo"
+  | "octolo-primary"
+  | "octolo-secondary";
 export type OverlaySize = "small" | "normal" | "large";
 export type OverlayColorScheme = "auto" | "light" | "dark";
 

@@ -1,0 +1,40 @@
+/* Primary Octolo overlay: mint surfaces. */
+.jso-context-menu[data-jso-theme="octolo-primary"] {
+  --jso-color: #145233;
+  --jso-bg: #f3fcf8;
+  --jso-border: #b7e6cf;
+  --jso-separator: #b7e6cf;
+  --jso-active-bg: var(--jsu-octolo-primary, #69dfa4);
+  --jso-active-color: var(--jsu-octolo-on-primary, #143528);
+  --jso-hover-bg: var(--jso-active-bg);
+  --jso-hover-color: var(--jso-active-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .jso-context-menu[data-jso-theme="octolo-primary"]:not([data-jso-color-scheme="light"]) {
+    --jso-color: #e7f8ef;
+    --jso-bg: #10281d;
+    --jso-border: #2d6a4c;
+    --jso-separator: #2d6a4c;
+    --jso-active-bg: var(--jsu-octolo-primary, #69dfa4);
+    --jso-active-color: var(--jsu-octolo-on-primary, #143528);
+  }
+}
+
+.jso-context-menu[data-jso-theme="octolo-primary"][data-jso-color-scheme="light"] {
+  --jso-color: #145233;
+  --jso-bg: #f3fcf8;
+  --jso-border: #b7e6cf;
+  --jso-separator: #b7e6cf;
+  --jso-active-bg: var(--jsu-octolo-primary, #69dfa4);
+  --jso-active-color: var(--jsu-octolo-on-primary, #143528);
+}
+
+.jso-context-menu[data-jso-theme="octolo-primary"][data-jso-color-scheme="dark"] {
+  --jso-color: #e7f8ef;
+  --jso-bg: #10281d;
+  --jso-border: #2d6a4c;
+  --jso-separator: #2d6a4c;
+  --jso-active-bg: var(--jsu-octolo-primary, #69dfa4);
+  --jso-active-color: var(--jsu-octolo-on-primary, #143528);
+}

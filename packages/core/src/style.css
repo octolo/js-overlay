@@ -1,3 +1,6 @@
 @import "./base.css";
 @import "./themes/default.css";
 @import "./themes/glass.css";
+@import "./themes/octolo.css";
+@import "./themes/octolo-primary.css";
+@import "./themes/octolo-secondary.css";

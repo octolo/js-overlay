@@ -23,24 +23,24 @@
 
 @media (prefers-color-scheme: dark) {
   .jso-context-menu[data-jso-theme="default"]:not([data-jso-color-scheme="light"]) {
+    --jso-shadow: 2px 2px 8px rgb(0 0 0 / 55%);
     --jso-color: #f3efe8;
     --jso-bg: #2a2824;
     --jso-border: #5e5952;
     --jso-separator: #4a463f;
     --jso-active-bg: #4c8dff;
     --jso-active-color: #ffffff;
-    --jso-shadow: 2px 2px 8px rgb(0 0 0 / 55%);
   }
 }
 
 .jso-context-menu[data-jso-theme="default"][data-jso-color-scheme="dark"] {
+  --jso-shadow: 2px 2px 8px rgb(0 0 0 / 55%);
   --jso-color: #f3efe8;
   --jso-bg: #2a2824;
   --jso-border: #5e5952;
   --jso-separator: #4a463f;
   --jso-active-bg: #4c8dff;
   --jso-active-color: #ffffff;
-  --jso-shadow: 2px 2px 8px rgb(0 0 0 / 55%);
 }
 
 .jso-context-menu[data-jso-theme="default"] .jso-item {

@@ -1114,7 +1114,16 @@ export function createOverlayBuilder(
     next: ElementAppearance
   ): void {
     const theme = root.querySelector<HTMLSelectElement>('[data-appearance="theme"]')?.value;
-    if (theme === "none" || theme === "default" || theme === "glass") next.theme = theme;
+    if (
+      theme === "none" ||
+      theme === "default" ||
+      theme === "glass" ||
+      theme === "octolo" ||
+      theme === "octolo-primary" ||
+      theme === "octolo-secondary"
+    ) {
+      next.theme = theme;
+    }
     const sizeValue = root.querySelector<HTMLSelectElement>('[data-appearance="size"]')
       ?.value;
     if (sizeValue === "small" || sizeValue === "normal" || sizeValue === "large") {

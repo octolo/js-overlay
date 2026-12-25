@@ -66,6 +66,27 @@ const itemStyles: Record<string, MenuItemStyle> = {
     hoverBackground: "#ffe3c2",
     hoverColor: "#8a3600",
     borderColor: "#f0c49a"
+  },
+  octolo: {
+    background: "#69dfa4",
+    color: "#273583",
+    borderColor: "#3d8f78",
+    hoverBackground: "#273583",
+    hoverColor: "#ffffff"
+  },
+  "octolo-primary": {
+    background: "#f3fcf8",
+    color: "#145233",
+    borderColor: "#b7e6cf",
+    hoverBackground: "#69dfa4",
+    hoverColor: "#143528"
+  },
+  "octolo-secondary": {
+    background: "#f5f6fb",
+    color: "#273583",
+    borderColor: "#c4cae3",
+    hoverBackground: "#273583",
+    hoverColor: "#ffffff"
   }
 };
 
@@ -153,8 +174,11 @@ export function matchAppearanceColorPreset(options: {
   const keys = matchPalette
     ? (["bold", "italic", "underline"] as const)
     : styleMatchKeys;
+  const theme = options.theme === "octolo-primary" || options.theme === "octolo-secondary"
+    ? "octolo"
+    : options.theme ?? "default";
   for (const preset of appearanceColorPresets) {
-    if (preset.theme !== (options.theme ?? "default")) continue;
+    if (preset.theme !== theme) continue;
     if (!presetRadiusMatches(radiusPx, preset.radius)) continue;
     if (matchPalette && !presetPaletteMatches(options, preset)) continue;
     if (presetStyleMatches(style, preset, keys)) return preset.id;

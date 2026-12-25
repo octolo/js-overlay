@@ -257,6 +257,10 @@ Toast and Snackbar component options expose level, progress and an independent
 Lightbox presets retain a fixed demo image with editable caption/action rows.
 Spotlight presets highlight the Playground trigger, dim or grey the rest of
 the page, and show an editable help bubble such as "Cliquez ici".
+The Diverse component lists composed tools rather than a single primitive:
+a Crisp-style mini chat in a modal dialog, a command palette, an inbox,
+a guided tour and a gallery with comments. Each example deposits ordinary
+content into the existing overlays and keeps a short recipe in the Builder.
 Demo-only actions report their name in Playground rather than simulating
 downloads, sharing or application navigation.
 The former `#overlays` link redirects to the Dialog preset.

@@ -14,7 +14,7 @@ const presetIndex = "/packages/builder/presets/dev.html";
 async function chooseComponent(page, id) {
   const host = page.locator(".demo-component-select-host");
   await host.locator(".jdf-select-api-button").click();
-  await host.locator(`[data-select-api-option="${id}"]`).click();
+  await page.locator(`[data-select-api-option="${id}"]`).click();
   await expect(page.locator("body")).toHaveAttribute("data-demo-preset-kind", id);
 }
 
@@ -34,7 +34,7 @@ async function choosePreset(page, id, query) {
   await host.locator(".jdf-select-api-button").click();
   const search = host.locator("[data-select-api-search]");
   if (query !== undefined) await search.fill(query);
-  const option = host.locator(`[data-select-api-option="${id}"]`);
+  const option = page.locator(`[data-select-api-option="${id}"]`);
   await expect(option).toBeVisible();
   await option.click();
   await expect(page.locator("body")).toHaveAttribute("data-demo-preset", id);
@@ -110,7 +110,7 @@ async function setComponentAppearanceOverrides(page, overrides, component, itemT
 async function chooseFramework(page, id) {
   const host = page.locator(".demo-framework-select-host");
   await host.locator(".jdf-select-api-button").click();
-  const option = host.locator(`[data-select-api-option="${id}"]`);
+  const option = page.locator(`[data-select-api-option="${id}"]`);
   await expect(option).toBeVisible();
   await option.click();
   const name = id.split("-")[0];
@@ -178,7 +178,10 @@ async function routeClassicAssets(page) {
     "src/style.css",
     "src/base.css",
     "src/themes/default.css",
-    "src/themes/glass.css"
+    "src/themes/glass.css",
+    "src/themes/octolo.css",
+    "src/themes/octolo-primary.css",
+    "src/themes/octolo-secondary.css"
   ]) {
     await page.route(`**/node_modules/@octolo/js-overlay/${asset}`,
       (route) => route.fulfill({
@@ -3181,4 +3184,70 @@ test("the configured text is safely shown in the preview and code", async ({ pag
   await expect(tooltip).toContainText('First <b>line</b>');
   await expect(tooltip.locator("b")).toHaveCount(0);
   await expect(page.locator("#demo-code")).toContainText(JSON.stringify(text));
+});
+
+test("diverse examples compose overlay tools from a dedicated component", async ({ page }) => {
+  await gotoDemoPage(page, `${presetIndex}#mini-chat`);
+  await expect(page.locator("body")).toHaveAttribute("data-demo-preset-kind", "diverse");
+  await expect(page.locator(".demo-diverse-recipe")).toContainText("Mini chat");
+  await expect(page.locator("#demo-code")).toContainText("createDialog");
+  await setGlobalSetting(page, "Theme", "glass");
+  await page.getByRole("button", { name: "Open support chat" }).click();
+  const chat = page.getByRole("dialog", { name: "Support chat", exact: true });
+  await expect(chat).toBeVisible();
+  await expect(chat).toHaveAttribute("aria-modal", "true");
+  await expect(chat).toHaveAttribute("data-jso-theme", "glass");
+  await chat.getByRole("textbox", { name: "Message" }).fill("Need help with overlays");
+  await chat.getByRole("button", { name: "Send message", exact: true }).click();
+  await expect(chat).toContainText("Need help with overlays");
+  await expect(chat).toContainText("Thanks, I received: Need help with overlays");
+  await chat.getByRole("button", { name: "Close chat", exact: true }).click();
+  await expect(chat).toBeHidden();
+
+  await choosePreset(page, "command-palette");
+  await page.getByRole("button", { name: "Open command palette" }).click();
+  const palette = page.getByRole("dialog", { name: "Command palette", exact: true });
+  await palette.getByLabel("Filter commands").fill("toast");
+  await palette.getByRole("button", { name: /Show a toast/ }).click();
+  await expect(page.locator(".jso-toast").filter({ hasText: "Command completed" }))
+    .toBeVisible();
+
+  await choosePreset(page, "inbox");
+  await page.getByRole("button", { name: "Open inbox" }).click();
+  const inbox = page.getByRole("dialog", { name: "Inbox", exact: true });
+  await inbox.getByRole("button", { name: "Open Welcome", exact: true }).click();
+  const reader = page.getByRole("dialog", { name: "Message", exact: true });
+  await expect(reader).toContainText("Your overlay inbox is ready.");
+  await reader.getByRole("button", { name: "Close message", exact: true }).click();
+  await inbox.getByRole("button", { name: "Delete Welcome", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  const deleted = page.locator(".jso-toast").filter({ hasText: "Message deleted" });
+  await expect(deleted).toBeVisible();
+  await deleted.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Open inbox" }).click();
+  const restoredInbox = page.getByRole("dialog", { name: "Inbox", exact: true });
+  await expect(restoredInbox).toContainText("Welcome");
+  await restoredInbox.getByRole("button", { name: "Close inbox", exact: true }).click();
+  await expect(restoredInbox).toBeHidden();
+
+  await choosePreset(page, "guided-tour");
+  await page.getByRole("button", { name: "Start tour" }).click();
+  await expect(page.locator(".jso-spotlight-bubble")).toContainText("Open the chat");
+  await page.getByRole("button", { name: "Open chat launcher" }).click();
+  await expect(page.locator(".jso-spotlight-bubble")).toContainText("Run a command");
+  await page.getByRole("button", { name: "Find a command" }).click();
+  await page.getByRole("button", { name: "Review inbox" }).click();
+  await expect(page.locator(".jso-toast").filter({ hasText: "Tour complete" }))
+    .toBeVisible();
+
+  await choosePreset(page, "gallery-comments");
+  await page.getByRole("button", { name: "Open landscape" }).click();
+  const gallery = page.getByRole("dialog", { name: "Landscape preview", exact: true });
+  await expect(gallery).toBeVisible();
+  await gallery.getByRole("button", { name: "Comments", exact: true }).click();
+  const comments = page.getByRole("dialog", { name: "Image comments", exact: true });
+  await expect(comments).toContainText("The ridge line is clear.");
+  await comments.getByLabel("Add a comment").fill("Looks good");
+  await comments.getByRole("button", { name: "Post comment", exact: true }).click();
+  await expect(comments).toContainText("Looks good");
 });

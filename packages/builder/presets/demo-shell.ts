@@ -146,7 +146,9 @@ function readPreferences(): { preferences: DemoPreferences; migrated: boolean } 
       "Invalid demo interface color mode"
     ),
     menuTheme: readPreferenceChoice(
-      parsed.menuTheme, ["none", "default", "glass"], "Invalid menu theme preference"
+      parsed.menuTheme,
+      ["none", "default", "glass", "octolo", "octolo-primary", "octolo-secondary"],
+      "Invalid menu theme preference"
     ),
     menuSize: readPreferenceChoice(
       parsed.menuSize, ["small", "normal", "large"],
@@ -164,8 +166,24 @@ function readPreferences(): { preferences: DemoPreferences; migrated: boolean } 
     ? parsed.preferencesRevision
     : 0;
   const migrated = migratePreferences(preferences, storedRevision);
+  migrateLegacyOctoloTheme(preferences);
   preferences.preferencesRevision = preferencesRevision;
   return { preferences, migrated };
+}
+
+function migrateLegacyOctoloTheme(preferences: DemoPreferences): void {
+  if (
+    preferences.menuTheme !== "octolo-primary" &&
+    preferences.menuTheme !== "octolo-secondary"
+  ) {
+    return;
+  }
+  const preset = appearanceColorPreset(preferences.menuTheme);
+  if (!preferences.primaryColor && preset) preferences.primaryColor = preset.primaryColor;
+  if (!preferences.secondaryColor && preset) {
+    preferences.secondaryColor = preset.secondaryColor;
+  }
+  preferences.menuTheme = "octolo";
 }
 
 function readStoredRadius(value: unknown): number | undefined {
@@ -382,7 +400,7 @@ function settingsToOptions(values: FormValues): Partial<OverlayBuilderOptions> {
   const theme = values.theme;
   const size = values.size;
   const radius = readRadius(values.radius);
-  if (!isOneOf(theme, ["none", "default", "glass"])) {
+  if (!isOneOf(theme, ["none", "default", "glass", "octolo", "octolo-primary", "octolo-secondary"])) {
     throw new TypeError("Invalid menu theme setting");
   }
   if (!isMenuSize(size)) throw new TypeError("Invalid menu size setting");
@@ -408,7 +426,7 @@ function updatePreferenceSettings(
     throw new TypeError("Invalid global menu size");
   }
   const theme = values.theme;
-  if (!isOneOf(theme, ["none", "default", "glass"])) {
+  if (!isOneOf(theme, ["none", "default", "glass", "octolo", "octolo-primary", "octolo-secondary"])) {
     throw new TypeError("Invalid global menu theme");
   }
   preferences.menuTheme = theme;

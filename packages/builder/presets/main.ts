@@ -12,6 +12,7 @@ import {
 import "../../core/src/style.css";
 import "../src/style.css";
 import "./demo-shell.css";
+import "./diverse.css";
 import "@octolo/js-dynamic-form/style.css";
 
 // Classic helpers (component-tree / preset-renderers) still read globals.
@@ -28,6 +29,7 @@ await import("./presets-data.js");
 await import("./preset-renderers.js");
 await import("./component-capabilities.js");
 await import("./component-tree.js");
+await import("./diverse-examples.js");
 
 bootDemoPage({
   initializeDemoShell,

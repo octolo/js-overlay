@@ -19,7 +19,8 @@ import type { OverlayBuilderOptions, OverlayBuilderTheme } from "./types.ts";
 export const DEFAULT_THEMES: OverlayBuilderTheme[] = [
   { value: "none", label: "No theme" },
   { value: "default", label: "Default" },
-  { value: "glass", label: "Glass" }
+  { value: "glass", label: "Glass" },
+  { value: "octolo", label: "Octolo" }
 ];
 
 export function createInlineActionRow(
@@ -210,7 +211,7 @@ export function appearanceFlagInput(root: ParentNode, name: string): HTMLInputEl
 export function appearanceOverridesPanel(): string {
   const themeOptions = ([
     ["", "Default"], ["none", "No theme"], ["default", "Default"],
-    ["glass", "Glass"]
+    ["glass", "Glass"], ["octolo", "Octolo"]
   ] as const).map(([value, label]) =>
     `<option value="${escapeText(value)}">${escapeText(label)}</option>`
   ).join("");

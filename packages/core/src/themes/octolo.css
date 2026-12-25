@@ -1,0 +1,103 @@
+/* Principal Octolo overlay: mint surface, navy text and hover. */
+.jso-context-menu[data-jso-theme="octolo"] {
+  --jso-color: var(--jsu-octolo-secondary, #273583);
+  --jso-bg: var(--jsu-octolo-primary, #69dfa4);
+  --jso-border: #3d8f78;
+  --jso-separator: #3d8f78;
+  --jso-active-bg: var(--jsu-octolo-secondary, #273583);
+  --jso-active-color: var(--jsu-octolo-on-secondary, #ffffff);
+  --jso-hover-bg: var(--jso-active-bg);
+  --jso-hover-color: var(--jso-active-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .jso-context-menu[data-jso-theme="octolo"]:not([data-jso-color-scheme="light"]) {
+    --jso-color: var(--jsu-octolo-primary, #69dfa4);
+    --jso-bg: var(--jsu-octolo-secondary, #273583);
+    --jso-border: #4e5d9c;
+    --jso-separator: #4e5d9c;
+    --jso-active-bg: var(--jsu-octolo-primary, #69dfa4);
+    --jso-active-color: var(--jsu-octolo-on-primary, #143528);
+  }
+}
+
+.jso-context-menu[data-jso-theme="octolo"][data-jso-color-scheme="light"] {
+  --jso-color: var(--jsu-octolo-secondary, #273583);
+  --jso-bg: var(--jsu-octolo-primary, #69dfa4);
+  --jso-border: #3d8f78;
+  --jso-separator: #3d8f78;
+  --jso-active-bg: var(--jsu-octolo-secondary, #273583);
+  --jso-active-color: var(--jsu-octolo-on-secondary, #ffffff);
+}
+
+.jso-context-menu[data-jso-theme="octolo"][data-jso-color-scheme="dark"] {
+  --jso-color: var(--jsu-octolo-primary, #69dfa4);
+  --jso-bg: var(--jsu-octolo-secondary, #273583);
+  --jso-border: #4e5d9c;
+  --jso-separator: #4e5d9c;
+  --jso-active-bg: var(--jsu-octolo-primary, #69dfa4);
+  --jso-active-color: var(--jsu-octolo-on-primary, #143528);
+}
+
+.jso-context-menu:is(
+  [data-jso-theme="octolo"],
+  [data-jso-theme="octolo-primary"],
+  [data-jso-theme="octolo-secondary"]
+) {
+  --jso-radius: 0.7rem;
+  --jso-border-width: 1px;
+  --jso-shadow:
+    0 16px 36px color-mix(in srgb, var(--jso-color) 22%, transparent),
+    0 0 0 1px color-mix(
+      in srgb,
+      var(--jso-custom-border, var(--jso-border)) 70%,
+      transparent
+    );
+  padding: 0.35rem;
+}
+
+.jso-context-menu:is(
+  [data-jso-theme="octolo"],
+  [data-jso-theme="octolo-primary"],
+  [data-jso-theme="octolo-secondary"]
+).small {
+  --jso-radius: 0.45rem;
+}
+
+.jso-context-menu:is(
+  [data-jso-theme="octolo"],
+  [data-jso-theme="octolo-primary"],
+  [data-jso-theme="octolo-secondary"]
+).large {
+  --jso-radius: 0.9rem;
+}
+
+.jso-context-menu:is(
+  [data-jso-theme="octolo"],
+  [data-jso-theme="octolo-primary"],
+  [data-jso-theme="octolo-secondary"]
+) .jso-item {
+  border-bottom: none;
+  border-radius: 0.45rem;
+}
+
+.jso-context-menu:is(
+  [data-jso-theme="octolo"],
+  [data-jso-theme="octolo-primary"],
+  [data-jso-theme="octolo-secondary"]
+) .jso-item.jso-is-active,
+.jso-context-menu:is(
+  [data-jso-theme="octolo"],
+  [data-jso-theme="octolo-primary"],
+  [data-jso-theme="octolo-secondary"]
+) .jso-item:not(.jso-has-sub-menu):not(.jso-is-disabled):hover {
+  background-color: var(
+    --jso-resolved-item-hover-bg,
+    var(--jso-item-hover-bg, var(--jso-hover-bg))
+  );
+  color: var(
+    --jso-resolved-item-hover-color,
+    var(--jso-item-hover-color, var(--jso-hover-color))
+  );
+  box-shadow: none;
+}

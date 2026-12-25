@@ -37,13 +37,17 @@ const componentCatalog = [
   ["alert-dialog", "Alert dialog", "Confirmation prompts with safe dismissal."],
   ["drawer", "Drawer", "Panels attached to a viewport edge."],
   ["lightbox", "Lightbox", "Media previews with editable captions and actions."],
-  ["spotlight", "Spotlight", "Highlight one control and dim or grey the rest of the page."]
+  ["spotlight", "Spotlight", "Highlight one control and dim or grey the rest of the page."],
+  ["diverse", "Diverse", "Composed tools built from overlay components."]
 ].map(([id, title, description]) => ({ id, title, description, category: "Component" }));
+
+const overlayCatalog = componentCatalog.filter((component) => component.id !== "diverse");
 
 export function validatePresets(value) {
   return validatePresetRecords(value, (preset) =>
     isRecord(preset.config) &&
-    componentCatalog.some((component) => component.id === preset.config.kind)
+    componentCatalog.some((component) => component.id === preset.config.kind) &&
+    (preset.config.kind !== "diverse" || typeof preset.config.example === "string")
   );
 }
 
@@ -227,24 +231,34 @@ export function initializePresetPage(demoShell, presets) {
         );
         presetTree?.setFramework(currentFramework);
       });
-      presetTree = globalThis.JSOverlayComponentTree.renderComponentTree({
-        editor: hosts.builderRoot.querySelector(".demo-mixed-editor"),
-        playground: hosts.rendererRoot,
-        demoShell,
-        presets,
-        catalog: componentCatalog,
-        expandConfig,
-        initialPreset: preset,
-        reset,
-        getFramework: () => currentFramework,
-        writeCode(next) {
-          example = next;
-          hosts.code.textContent = createFrameworkComponentCode(
-            currentFramework, preset.title, "", example
-          );
-          presetTree?.setFramework(currentFramework);
-        }
-      });
+      const editor = hosts.builderRoot.querySelector(".demo-mixed-editor");
+      const writeExample = (next) => {
+        example = next;
+        hosts.code.textContent = createFrameworkComponentCode(
+          currentFramework, preset.title, "", example
+        );
+        presetTree?.setFramework(currentFramework);
+      };
+      presetTree = preset.config.kind === "diverse"
+        ? globalThis.JSOverlayDiverseExamples.renderDiverseExample({
+          editor,
+          playground: hosts.rendererRoot,
+          demoShell,
+          preset,
+          writeCode: writeExample
+        })
+        : globalThis.JSOverlayComponentTree.renderComponentTree({
+          editor,
+          playground: hosts.rendererRoot,
+          demoShell,
+          presets,
+          catalog: overlayCatalog,
+          expandConfig,
+          initialPreset: preset,
+          reset,
+          getFramework: () => currentFramework,
+          writeCode: writeExample
+        });
     },
     onFrameworkChange(framework, refresh) {
       currentFramework = framework;
