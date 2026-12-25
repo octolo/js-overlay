@@ -173,6 +173,48 @@ test("restacks dialog layers in open order", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Confirm changes" })).toBeVisible();
 });
 
+test("keeps a nested glass popover usable outside the dialog overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 420 });
+  await page.evaluate(() => {
+    const trigger = document.createElement("button");
+    trigger.id = "dialog-popover-trigger";
+    trigger.type = "button";
+    trigger.textContent = "Open choices";
+    const content = document.createElement("div");
+    content.id = "dialog-popover-content";
+    content.innerHTML = "<button type='button' id='dialog-popover-choice'>Choice</button>";
+    window.dialog.element.append(trigger);
+    window.nestedPopover = JSOverlay.createPopover(trigger, content, {
+      label: "Dialog choices"
+    });
+    window.dialog.setTheme("glass");
+    window.dialog.element.style.maxHeight = "120px";
+    window.dialog.open();
+  });
+  await page.locator("#dialog-popover-trigger").click();
+
+  const popover = page.getByRole("dialog", { name: "Dialog choices" });
+  await expect(popover).toBeVisible();
+  const clipped = await page.evaluate(() => {
+    const dialog = document.querySelector(".jso-dialog.jso-is-active");
+    const surface = document.querySelector(".jso-popover.jso-is-active");
+    const dialogBox = dialog.getBoundingClientRect();
+    const popoverBox = surface.getBoundingClientRect();
+    const sampleY = Math.min(popoverBox.bottom - 6, dialogBox.bottom + 10);
+    const hit = document.elementFromPoint(popoverBox.left + 16, sampleY);
+    return {
+      extendsPastDialog: popoverBox.bottom > dialogBox.bottom + 1,
+      hittable: Boolean(hit && surface.contains(hit)),
+      mountedOnLayer: surface.parentElement?.classList.contains("jso-dialog-layer") === true
+    };
+  });
+  expect(clipped.mountedOnLayer).toBe(true);
+  if (clipped.extendsPastDialog) expect(clipped.hittable).toBe(true);
+
+  await page.locator("#dialog-popover-choice").focus();
+  await expect(page.locator("#dialog-popover-choice")).toBeFocused();
+});
+
 test("destroy restores content and invalid options leave it untouched", async ({ page }) => {
   await page.evaluate(() => window.dialog.open());
   await page.evaluate(() => window.dialog.destroy());

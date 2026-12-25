@@ -1,7 +1,19 @@
+type OverlayOutside =
+  | readonly HTMLElement[]
+  | ((path: readonly EventTarget[]) => boolean);
+
 interface ActiveOverlay {
   dismiss: () => void;
   dismissOutside?: () => void;
-  outside?: readonly HTMLElement[];
+  outside?: OverlayOutside;
+}
+
+function containsOutsideTarget(
+  outside: OverlayOutside,
+  path: readonly EventTarget[]
+): boolean {
+  if (typeof outside === "function") return outside(path);
+  return outside.some((element) => path.includes(element));
 }
 
 interface OverlayManager {
@@ -19,7 +31,7 @@ function onOutsidePointerDown(this: Document, event: PointerEvent): void {
   for (let index = manager.active.length - 1; index >= 0; index -= 1) {
     const overlay = manager.active[index];
     if (!overlay?.outside) continue;
-    if (overlay.outside.some((element) => path.includes(element))) return;
+    if (containsOutsideTarget(overlay.outside, path)) return;
     (overlay.dismissOutside ?? overlay.dismiss)();
     return;
   }
@@ -46,12 +58,14 @@ export function registerOverlay(
   doc: Document,
   dismiss: () => void,
   options?: {
-    outside?: readonly HTMLElement[];
+    outside?: OverlayOutside;
     dismissOutside?: () => void;
   }
 ): () => void {
   const manager = managers.get(doc) ?? createManager(doc);
-  const outside = options?.outside?.length ? options.outside : undefined;
+  const outside = typeof options?.outside === "function" || options?.outside?.length
+    ? options.outside
+    : undefined;
   const overlay: ActiveOverlay = outside
     ? {
         dismiss,

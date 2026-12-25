@@ -88,13 +88,34 @@ export function createDialog(
     if (destroyed) throw new Error("Dialog has been destroyed");
   }
 
+  function ownedSurfaces(): HTMLElement[] {
+    const surfaces: HTMLElement[] = [element];
+    for (const child of layer.children) {
+      if (
+        child instanceof browserWindow.HTMLElement &&
+        child !== element &&
+        child.classList.contains("jso-context-menu")
+      ) {
+        surfaces.push(child);
+      }
+    }
+    return surfaces;
+  }
+
+  function ownsNode(target: EventTarget | null): boolean {
+    return target instanceof browserWindow.Node &&
+      ownedSurfaces().some((surface) => surface.contains(target));
+  }
+
   function getFocusableElements(): HTMLElement[] {
-    return [...element.querySelectorAll<HTMLElement>(focusableSelector)].filter(
-      (candidate) =>
-        candidate.tabIndex >= 0 &&
-        !candidate.closest("[hidden], [inert], [aria-hidden='true']") &&
-        browserWindow.getComputedStyle(candidate).visibility !== "hidden" &&
-        candidate.getClientRects().length > 0
+    return ownedSurfaces().flatMap((surface) =>
+      [...surface.querySelectorAll<HTMLElement>(focusableSelector)].filter(
+        (candidate) =>
+          candidate.tabIndex >= 0 &&
+          !candidate.closest("[hidden], [inert], [aria-hidden='true']") &&
+          browserWindow.getComputedStyle(candidate).visibility !== "hidden" &&
+          candidate.getClientRects().length > 0
+      )
     );
   }
 
@@ -108,10 +129,7 @@ export function createDialog(
 
   function onFocusIn(event: FocusEvent): void {
     if (!modalRegistration?.isTopmost()) return;
-    if (
-      event.target instanceof browserWindow.Node &&
-      element.contains(event.target)
-    ) return;
+    if (ownsNode(event.target)) return;
     focusInitial();
   }
 
@@ -127,10 +145,10 @@ export function createDialog(
     const first = focusable[0];
     const last = focusable.at(-1);
     const active = doc.activeElement;
-    if (event.shiftKey && (active === first || !element.contains(active))) {
+    if (event.shiftKey && (active === first || !ownsNode(active))) {
       event.preventDefault();
       last?.focus({ preventScroll: true });
-    } else if (!event.shiftKey && (active === last || !element.contains(active))) {
+    } else if (!event.shiftKey && (active === last || !ownsNode(active))) {
       event.preventDefault();
       first?.focus({ preventScroll: true });
     }
@@ -148,12 +166,12 @@ export function createDialog(
     if (modal) {
       modalRegistration = registerModal(doc, layer);
       doc.addEventListener("focusin", onFocusIn, true);
-      element.addEventListener("keydown", onKeyDown);
+      layer.addEventListener("keydown", onKeyDown);
     }
     unregisterOverlay = registerOverlay(doc, () => {
       if (options.closeOnEscape !== false) setOpen(false);
     }, {
-      outside: [element],
+      outside: (path) => path.some((node) => ownsNode(node)),
       dismissOutside: () => {
         if (options.closeOnBackdrop) setOpen(false);
       }
@@ -167,7 +185,7 @@ export function createDialog(
     layer.hidden = true;
     element.classList.remove("jso-is-active");
     doc.removeEventListener("focusin", onFocusIn, true);
-    element.removeEventListener("keydown", onKeyDown);
+    layer.removeEventListener("keydown", onKeyDown);
     unregisterOverlay?.();
     unregisterOverlay = undefined;
     modalRegistration?.unregister();
