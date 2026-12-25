@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example v0.8.3"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,6 +22,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: js-overlay
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
@@ -24,8 +31,10 @@ jobs:
       - name: Verify release versions
         working-directory: js-overlay
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           node -e '
             const [version] = process.argv.slice(1);
             const packages = ["core", "builder", "react", "vue", "web-component"];
@@ -60,6 +69,32 @@ jobs:
       - name: Publish all packages
         working-directory: js-overlay
         run: |
+          published() {
+            npm view "$1@$2" version >/dev/null 2>&1
+          }
           for package in core builder react vue web-component; do
-            npm publish --workspace="packages/$package" --access public
+            name="$(node -p "require('./packages/${package}/package.json').name")"
+            version="$(node -p "require('./packages/${package}/package.json').version")"
+            if published "$name" "$version"; then
+              echo "$name@$version is already on npm"
+              continue
+            fi
+            published_ok=0
+            for attempt in 1 2 3; do
+              if npm publish --workspace="packages/$package" --access public; then
+                published_ok=1
+                break
+              fi
+              if published "$name" "$version"; then
+                echo "$name@$version appeared on npm after a failed publish attempt"
+                published_ok=1
+                break
+              fi
+              echo "Retrying $name@$version ($attempt/3)"
+              sleep $((attempt * 5))
+            done
+            if [ "$published_ok" -ne 1 ]; then
+              echo "Failed to publish $name@$version"
+              exit 1
+            fi
           done
