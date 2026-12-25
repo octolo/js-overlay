@@ -1,4 +1,4 @@
-import { escapeText, sanitizeHref } from "@octolo/js-overlay";
+import { escapeText } from "@octolo/js-overlay";
 import type { FormConfig } from "@octolo/js-dynamic-form";
 import type {
   ColorScheme,
@@ -11,16 +11,10 @@ import {
   matchAppearanceColorPreset
 } from "./appearance-presets.ts";
 import { readIconFields } from "./model.ts";
-import { queryInput } from "./query.ts";
+import { queryInput } from "@octolo/js-builder";
+import type { styleColorNames } from "./form-fields.ts";
+import { safeHref } from "./runtime.ts";
 import type { OverlayBuilderOptions, OverlayBuilderTheme } from "./types.ts";
-
-function safeHref(value: unknown): string {
-  return sanitizeHref(String(value ?? "")) ?? "";
-}
-
-const styleColorNames = [
-  "background", "borderColor", "color", "hoverBackground", "hoverColor"
-] as const;
 
 export const DEFAULT_THEMES: OverlayBuilderTheme[] = [
   { value: "none", label: "No theme" },
@@ -298,7 +292,6 @@ export function shell(
     appearance.colorScheme === "auto"
       ? ""
       : ` data-jso-color-scheme="${appearance.colorScheme}"`;
-  const appearanceTab = true;
   return `<div class="jsob"${schemeAttr}${options.preview === false ? ' data-preview-disabled' : ""}>
   <div class="jsob-layout">
     <div class="jsob-section-heading jsob-structure-heading">${structureHeading(options, name)}</div>
@@ -355,17 +348,14 @@ export function shell(
     <summary>Menu options JSON</summary>
     <pre class="jsob-json" data-options-json></pre>
   </details>
-  <dialog class="jsob-dialog" data-dialog>
-    <form method="dialog" data-editor>
+  <form class="jsob-dialog" data-dialog data-editor>
       <header class="jsob-dialog-header">
         <h2 data-editor-title>Item</h2>
         <p data-editor-intro>Configure the content and behavior of this item.</p>
         <div class="jsob-scheme jsob-editor-sections" role="radiogroup" aria-label="Editor section">
           <label data-editor-section="general"><input type="radio" name="editorSection" value="general" checked> General</label>
           <label data-editor-section="icons"><input type="radio" name="editorSection" value="icons"> Icons</label>
-          ${appearanceTab
-    ? '<label><input type="radio" name="editorSection" value="appearance"> Options</label>'
-    : ""}
+          <label><input type="radio" name="editorSection" value="appearance"> Options</label>
         </div>
       </header>
       <div class="jsob-dialog-body">
@@ -455,14 +445,13 @@ export function shell(
           <button type="button" data-add-inline-action>Add icon</button>
         </fieldset>
         </div>
-        ${appearanceTab ? appearanceOverridesPanel() : ""}
+        ${appearanceOverridesPanel()}
       </div>
       <menu>
         <button type="button" class="jsob-danger" data-delete hidden>Delete</button>
         <button value="cancel">Cancel</button>
         <button value="save">Save</button>
       </menu>
-    </form>
-  </dialog>
+  </form>
 </div>`;
 }

@@ -53,7 +53,7 @@ async function openComponentAppearance(page, component, itemText) {
   if (named) await openItemEditor(page, named);
   else if (await header.isVisible()) await openItemEditor(page, header);
   else await openItemEditor(page, row);
-  const editor = host.locator("dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByRole("radio", { name: "Options" }).check();
   return editor.locator("[data-appearance-overrides]");
 }
@@ -101,7 +101,7 @@ async function setComponentAppearanceOverrides(page, overrides, component, itemT
       }).setChecked(style[flag] === true);
     }
   }
-  const editor = page.locator(".demo-workspace-component dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   if (await editor.count()) {
     await editor.getByRole("button", { name: "Cancel", exact: true }).click();
   }
@@ -204,7 +204,7 @@ async function expectReadableText(locator, background = [0, 0, 0]) {
 }
 
 async function setGlobalSetting(page, name, value) {
-  const drawer = page.getByRole("complementary", {
+  const drawer = page.getByRole("dialog", {
     name: "Global demo options"
   });
   const builder = page.locator('.demo-workspace-switch [data-demo-view="builder"]');
@@ -220,7 +220,7 @@ async function setGlobalSetting(page, name, value) {
 }
 
 async function editContentLabel(page, text) {
-  const drawer = page.locator(".demo-settings-drawer");
+  const drawer = page.locator(".jso-drawer");
   const reopenOptions = await drawer.isVisible();
   if (reopenOptions) {
     await drawer.getByRole("button", { name: "Close global options" }).click();
@@ -229,7 +229,7 @@ async function editContentLabel(page, text) {
   const restoreBuilder = await toggle.getAttribute("aria-pressed") === "false";
   if (restoreBuilder) await toggle.click();
   await openItemEditor(page, page.locator("#builder .jsob-item").first());
-  const dialog = page.locator("#builder dialog[open]");
+  const dialog = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await dialog.getByLabel("Label", { exact: true }).fill(text);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   if (restoreBuilder) await toggle.click();
@@ -393,16 +393,16 @@ test("the Builder keeps one root header and adds editable layouts through its mo
   await openItemEditor(page, row.locator(
     ".jsob-root > .jsob-list > .jsob-nested > .jsob-nested-header"
   ));
-  await row.locator("dialog[open]").getByLabel("Label", { exact: true })
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByLabel("Label", { exact: true })
     .fill("Root row content");
-  await row.locator("dialog[open]").getByRole("radio", { name: "Options" }).check();
-  await row.locator("dialog[open]").locator("[data-appearance-overrides]")
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("radio", { name: "Options" }).check();
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").locator("[data-appearance-overrides]")
     .getByLabel("Padding", { exact: true })
     .fill("0.75rem 1rem");
-  await row.locator("dialog[open]").getByRole("radio", { name: "General" }).check();
-  await row.locator("dialog[open]").getByRole("combobox", { name: "Border", exact: true })
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("radio", { name: "General" }).check();
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("combobox", { name: "Border", exact: true })
     .selectOption("bottom");
-  await row.locator("dialog[open]").getByRole("button", {
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("button", {
     name: "Save", exact: true
   }).click();
   await expect(page.locator(".demo-workspace-layouts"))
@@ -421,9 +421,9 @@ test("the Builder keeps one root header and adds editable layouts through its mo
     name: "Add component or layout", exact: true
   });
   await catalog.locator('[data-add-item-type="action"]').click();
-  await block.locator("dialog[open]").getByLabel("Label", { exact: true })
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByLabel("Label", { exact: true })
     .fill("Block child");
-  await block.locator("dialog[open]").getByRole("button", {
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("button", {
     name: "Save", exact: true
   }).click();
   await expect(page.locator(".demo-workspace-layouts")).toContainText("Block child");
@@ -444,11 +444,11 @@ test("root options stay independent from the first child", async ({ page }) => {
     .getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("dialog", { name: "Add component or layout", exact: true })
     .locator('[data-add-item-type="action"]').click();
-  await menu.locator("dialog[open]").getByLabel("Label", { exact: true }).fill("Root action");
-  await menu.locator("dialog[open]").getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByLabel("Label", { exact: true }).fill("Root action");
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("button", { name: "Save", exact: true }).click();
 
   await openItemEditor(page, menu.locator(".jsob-root > .jsob-nested-header"));
-  const rootEditor = menu.locator("dialog[open]");
+  const rootEditor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await expect(rootEditor.getByRole("radio", { name: "General" })).toBeHidden();
   await expect(rootEditor.getByRole("radio", { name: "Options" })).toBeChecked();
   await rootEditor.getByLabel("Override background", { exact: true }).fill("#112233");
@@ -456,7 +456,7 @@ test("root options stay independent from the first child", async ({ page }) => {
   await rootEditor.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await openItemEditor(page, menu.locator(".jsob-item").first());
-  const childEditor = menu.locator("dialog[open]");
+  const childEditor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await expect(childEditor.getByLabel("Label", { exact: true })).toHaveValue("Root action");
   await childEditor.getByRole("radio", { name: "Options" }).check();
   await expect(childEditor.getByLabel("Override background", { exact: true })).toHaveValue("");
@@ -474,9 +474,9 @@ test("root options stay independent from the first child", async ({ page }) => {
   await addWorkspaceComponent(page, "dialog");
   const dialog = page.locator('[data-workspace-node-kind="dialog"]');
   await openItemEditor(page, dialog.locator(".jsob-root > .jsob-nested-header"));
-  await expect(dialog.locator("dialog[open]").getByRole("radio", { name: "General" }))
+  await expect(page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("radio", { name: "General" }))
     .toBeHidden();
-  await dialog.locator("dialog[open]")
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])")
     .getByRole("button", { name: "Cancel", exact: true }).click();
 });
 
@@ -500,7 +500,7 @@ test("single-row components show one editable root with component actions", asyn
 
   const component = page.locator('[data-workspace-node-kind="row"]');
   await openItemEditor(page, component.locator(".jsob-item, .jsob-nested-header").last());
-  const editor = component.locator("dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByLabel("Label", { exact: true }).fill("Edited root");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(component.locator(".jsob-root")).toContainText("Edited root");
@@ -888,7 +888,7 @@ test("preset and actions stay inside the Builder panel", async ({ page }) => {
   const add = page.getByRole("button", { name: "Add root component or layout" });
   const preset = page.locator(".demo-preset-select-host .jdf-select-api-button");
   const presetFrame = page.locator(".demo-preset-select-host .jdf-control-frame");
-  const drawer = page.getByRole("complementary", { name: "Global demo options" });
+  const drawer = page.getByRole("dialog", { name: "Global demo options" });
   await expect(page.locator(".demo-header .demo-settings-toggle")).toHaveCount(0);
   await expect(toolbar.locator(".demo-preset-select-host")).toHaveCount(1);
   await expect(toolbar.locator(".demo-settings-toggle")).toHaveCount(1);
@@ -1009,7 +1009,7 @@ test("global options omit the component settings panel", async ({ page }) => {
   await gotoDemoPage(page, `${presetIndex}#complete`);
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
   await page.getByRole("button", { name: "Global options" }).click();
-  const drawer = page.getByRole("complementary", { name: "Global demo options" });
+  const drawer = page.getByRole("dialog", { name: "Global demo options" });
   await expect(drawer.getByRole("heading", { name: "Complete menu options" })).toHaveCount(0);
   await expect(drawer.getByLabel("Show keyboard shortcuts")).toHaveCount(0);
   await expect(drawer.getByLabel("Component options JSON")).toHaveCount(0);
@@ -1028,7 +1028,7 @@ test("global options apply via the dynamic form and playground persists", async 
     localStorage.getItem("jso-demo-preferences")
   ))).toMatchObject({ menuSize: "large" });
 
-  await page.getByRole("complementary", { name: "Global demo options" })
+  await page.getByRole("dialog", { name: "Global demo options" })
     .getByRole("button", { name: "Close global options" }).click();
   await builder.click();
   await expect(page.locator("html")).toHaveAttribute("data-demo-view", "playground");
@@ -1073,7 +1073,7 @@ for (const width of [320, 1280]) {
         const rect = (name) => element.querySelector(`[name="${name}"]`)
           .getBoundingClientRect();
         const tops = (names) => names.map((name) => rect(name).top);
-        const drawer = element.closest(".demo-settings-drawer");
+        const drawer = element.closest(".jso-drawer");
         return {
           height: element.getBoundingClientRect().height,
           overflow: drawer.scrollWidth - drawer.clientWidth,
@@ -1167,7 +1167,7 @@ test("stored global surface colors are dropped from preferences", async ({ page 
 test("global options keep theme and palette drivers without surface overrides", async ({ page }) => {
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
   await page.getByRole("button", { name: "Global options" }).click();
-  const drawer = page.getByRole("complementary", { name: "Global demo options" });
+  const drawer = page.getByRole("dialog", { name: "Global demo options" });
   const theme = drawer.locator('.demo-settings-form [name="theme"]');
   await expect(drawer.getByLabel("Primary", { exact: true }))
     .toHaveValue("#6959d9");
@@ -1257,7 +1257,7 @@ test("component item style owns explicit surface colors under glass", async ({ p
 test("glass palette keeps generated hover colors and frosted fill", async ({ page }) => {
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
   await page.getByRole("button", { name: "Global options" }).click();
-  const drawer = page.getByRole("complementary", {
+  const drawer = page.getByRole("dialog", {
     name: "Global demo options"
   });
   await drawer.getByLabel("Primary", { exact: true }).fill("#ff0080");
@@ -1289,7 +1289,7 @@ test("glass palette keeps generated hover colors and frosted fill", async ({ pag
 test("glass color presets keep the same frosted fill as the glass theme", async ({ page }) => {
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
   await page.getByRole("button", { name: "Global options" }).click();
-  const drawer = page.getByRole("complementary", {
+  const drawer = page.getByRole("dialog", {
     name: "Global demo options"
   });
   const readFillAlpha = async () => {
@@ -1390,7 +1390,7 @@ test("custom color preset clears when returning to custom none", async ({ page }
   await expect(form.getByLabel("Secondary", { exact: true })).toHaveValue("#fedcba");
   await expect(border).toHaveValue("3");
   await expect(form.getByRole("checkbox", { name: "Bold", exact: true })).toHaveCount(0);
-  await page.getByRole("complementary", { name: "Global demo options" })
+  await page.getByRole("dialog", { name: "Global demo options" })
     .getByRole("button", { name: "Close global options" }).click();
   await page.locator('[data-workspace-kind="menu"]').click();
   const menu = page.locator(".jso-context-menu.jso-is-active").first();
@@ -1406,7 +1406,7 @@ test("custom color preset clears when returning to custom none", async ({ page }
 test("pink and white apply a runtime palette without locking advanced fields", async ({ page }) => {
   await gotoDemoPage(page, `${presetIndex}#file`);
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
-  const drawer = page.getByRole("complementary", { name: "Global demo options" });
+  const drawer = page.getByRole("dialog", { name: "Global demo options" });
   await page.getByRole("button", { name: "Global options" }).click();
   await drawer.locator('.demo-settings-form [name="theme"]').selectOption("none");
   await drawer.getByLabel("Primary", { exact: true }).fill("#ff0080");
@@ -1447,7 +1447,7 @@ test("pink and white apply a runtime palette without locking advanced fields", a
 
 test("global border width supports zero, theme defaults and persistence", async ({ page }) => {
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
-  const drawer = page.getByRole("complementary", { name: "Global demo options" });
+  const drawer = page.getByRole("dialog", { name: "Global demo options" });
   const border = drawer.getByRole("spinbutton", { name: "Border (px)" });
   const open = page.getByRole("button", { name: "Global options" });
   const close = drawer.getByRole("button", { name: "Close global options" });
@@ -1505,7 +1505,7 @@ test("radius uses a px number input and empty value restores the theme default",
     localStorage.getItem("jso-demo-preferences")
   ).menuRadius)).toBe(10);
 
-  await page.getByRole("complementary", { name: "Global demo options" })
+  await page.getByRole("dialog", { name: "Global demo options" })
     .getByRole("button", { name: "Close global options" }).click();
   await page.locator('[data-workspace-kind="menu"]').click();
   const menu = page.locator("ul.jso-context-menu:visible").first();
@@ -1532,7 +1532,7 @@ test("legacy radius preferences load as numeric px values", async ({ page }) => 
   await page.getByRole("button", { name: "Global options" }).click();
   await expect(page.locator(".demo-settings-form")
     .getByRole("spinbutton", { name: "Radius (px)" })).toHaveValue("12");
-  await page.getByRole("complementary", { name: "Global demo options" })
+  await page.getByRole("dialog", { name: "Global demo options" })
     .getByRole("button", { name: "Close global options" }).click();
   await page.locator('[data-workspace-kind="menu"]').click();
   await expect(page.locator("ul.jso-context-menu:visible").first())
@@ -1750,7 +1750,7 @@ test("classic Vanilla HTML runs with edited items and current menu options", asy
     .locator('[data-demo-view="builder"]').click();
   await openItemEditor(page, page.locator(".jsob-item").first());
   const label = "Literal </script> <b>menu item</b>";
-  const editor = page.getByRole("dialog");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByLabel("Label", { exact: true }).fill(label);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("#demo-code")).toContainText('"theme": "glass"');
@@ -2016,8 +2016,8 @@ test("builder labels and controls remain visible in narrow panels", async ({ pag
   await page.setViewportSize({ width: 1024, height: 800 });
   const action = page.locator(".jsob-item", { hasText: "Primary action" });
   await openItemEditor(page, action);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("dialog").getByLabel("Label", { exact: true }))
+  await expect(page.locator(".jso-dialog.jso-is-active:has([data-editor])")).toBeVisible();
+  await expect(page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByLabel("Label", { exact: true }))
     .toHaveValue("Primary action");
 });
 
@@ -2081,7 +2081,7 @@ test("builder rows truncate labels and keep movement and overflow actions usable
   await action.getByRole("button", { name: "Move up" }).click();
   await expect(siblings.first()).toHaveAttribute("data-node-id", id);
   await action.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(page.getByRole("dialog").getByLabel("Label", { exact: true }))
+  await expect(page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByLabel("Label", { exact: true }))
     .toHaveValue(label);
 });
 
@@ -2149,7 +2149,7 @@ test("custom backgrounds keep menu text readable without a text override", async
     .toHaveValue("#000000");
   await expect(appearance.getByLabel("Override text", { exact: true }))
     .toHaveValue("#ffffff");
-  await page.locator(".demo-workspace-component dialog[open]")
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])")
     .getByRole("button", { name: "Cancel", exact: true }).click();
   await page.locator('[data-workspace-kind="menu"]').click();
   const glassMenu = page.locator(".jso-context-menu.jso-is-active").first();
@@ -2216,7 +2216,7 @@ test("custom hover backgrounds generate readable hover text", async ({ page }) =
   await appearance.getByLabel("Override theme").selectOption("glass");
   await expect(appearance.getByLabel("Override hover background"))
     .toHaveValue("#000000");
-  await page.locator(".demo-workspace-component dialog[open]")
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])")
     .getByRole("button", { name: "Save", exact: true }).click();
   await page.locator('[data-workspace-kind="menu"]').click();
   const menu = page.locator(".jso-context-menu.jso-is-active").first();
@@ -2330,7 +2330,7 @@ for (const viewport of [
       expect(Math.max(...margins) - Math.min(...margins)).toBeLessThan(1);
     }
     await page.getByRole("button", { name: "Global options" }).click();
-    const drawer = page.getByRole("complementary", {
+    const drawer = page.getByRole("dialog", {
       name: "Global demo options"
     });
     await expect(drawer).toBeVisible();
@@ -2360,7 +2360,7 @@ test("menu settings locally override global defaults", async ({ page }) => {
   await setGlobalSetting(page, "Theme", "default");
   const appearance = await openComponentAppearance(page);
   await expect(appearance.getByLabel("Override theme")).toHaveValue("glass");
-  await page.locator(".demo-workspace-component dialog[open]")
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])")
     .getByRole("button", { name: "Cancel", exact: true }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem("jso-demo-preferences")
@@ -2601,7 +2601,7 @@ test("tooltip content uses the shared row editor and supports composition withou
   await expect(page.locator("#builder .jsob-root > .jsob-nested-header [data-add]:visible"))
     .toHaveCount(0);
   await openItemEditor(page, page.locator("#builder .jsob-item"));
-  const editor = page.locator("#builder dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByLabel("Detail", { exact: true }).fill("A shared subtitle");
   await editor.getByRole("radio", { name: "Icons" }).check();
   await editor.getByRole("button", { name: "Add icon" }).click();
@@ -2635,7 +2635,7 @@ test("a tooltip root accepts nested blocks while only its root stays protected",
   await chooseCatalogPane(page, "layouts");
   await page.getByRole("dialog", { name: "Add component or layout", exact: true })
     .locator('[data-add-item-type="block"]').click();
-  const editor = page.locator("#builder dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByRole("combobox", { name: "External content", exact: true }).selectOption("text");
   await editor.getByLabel("Content", { exact: true }).fill("Nested tooltip block");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
@@ -2665,7 +2665,7 @@ test("a bare menu starts empty and can add a submenu from the catalogue", async 
   await expect(catalog.locator('[data-add-item-type="submenu"]')).toBeVisible();
   await expect(catalog.locator('[data-add-item-type="action"]')).toBeVisible();
   await catalog.locator('[data-add-item-type="submenu"]').click();
-  const editor = menu.locator("dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByLabel("Label", { exact: true }).fill("Share");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   const nested = menu.locator(".jsob-root > .jsob-list > .jsob-nested");
@@ -2675,8 +2675,8 @@ test("a bare menu starts empty and can add a submenu from the catalogue", async 
   await nested.locator(":scope > .jsob-nested-header")
     .getByRole("button", { name: "Add", exact: true }).click();
   await catalog.locator('[data-add-item-type="action"]').click();
-  await menu.locator("dialog[open]").getByLabel("Label", { exact: true }).fill("Link");
-  await menu.locator("dialog[open]").getByRole("button", {
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByLabel("Label", { exact: true }).fill("Link");
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])").getByRole("button", {
     name: "Save", exact: true
   }).click();
   await expect(nested.locator(":scope > .jsob-list > [data-node-id]")).toHaveCount(1);
@@ -2707,7 +2707,7 @@ test("menu item + offers contains and triggers and embeds a snackbar child", asy
   const triggerNode = page.locator("#builder .jsob-trigger-node");
   await expect(triggerNode).toBeVisible();
   await expect(triggerNode).toContainText("Trigger · Snackbar");
-  const editor = page.locator("#builder dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await editor.getByLabel("Label", { exact: true }).fill("Saved locally");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("#demo-code")).toContainText('"trigger"');
@@ -2733,7 +2733,7 @@ test("nested composition and external HTML stay editable in the real dialog tree
     has: page.getByText("Team workspace", { exact: true })
   });
   await openItemEditor(page, row);
-  const editor = page.locator("#builder dialog[open]");
+  const editor = page.locator(".jso-dialog.jso-is-active:has([data-editor])");
   await expect(editor.getByLabel("Link URL", { exact: true })).toBeHidden();
   await expect(editor.getByLabel("File picker", { exact: true })).toBeHidden();
   await expect(editor.getByLabel("Disabled", { exact: true })).toBeHidden();
@@ -2917,7 +2917,7 @@ test("drawer presets stay scoped and remembered, and old gallery links resolve t
 test("component truncation and close-on-leave stay off the global options", async ({ page }) => {
   await page.locator('.demo-workspace-switch [data-demo-view="builder"]').click();
   await page.getByRole("button", { name: "Global options" }).click();
-  const options = page.getByRole("complementary", { name: "Global demo options" });
+  const options = page.getByRole("dialog", { name: "Global demo options" });
   await expect(options.getByLabel("Truncate titles and subtitles")).toHaveCount(0);
   await expect(options.getByLabel("Close when pointer leaves menu")).toHaveCount(0);
   await options.getByRole("button", { name: "Close global options" }).click();
@@ -2934,7 +2934,7 @@ test("component truncation and close-on-leave stay off the global options", asyn
   await expect(close).toBeChecked();
   await truncate.uncheck();
   await close.uncheck();
-  await page.locator(".demo-workspace-component dialog[open]")
+  await page.locator(".jso-dialog.jso-is-active:has([data-editor])")
     .getByRole("button", { name: "Cancel", exact: true }).click();
 
   const trigger = page.locator('[data-workspace-kind="menu"]');

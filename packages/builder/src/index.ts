@@ -1,6 +1,8 @@
 import {
   createContextMenu,
-  sanitizeLinkTarget
+  createDialog,
+  sanitizeLinkTarget,
+  type Dialog
 } from "@octolo/js-overlay";
 import { destroyForm } from "@octolo/js-dynamic-form";
 import type {
@@ -48,10 +50,10 @@ import {
   toHex
 } from "./palette.ts";
 import type { RGB } from "./palette.ts";
+import { sampleCssBackground, sampleCssColor } from "@octolo/js-builder";
 import {
   externalContentFields,
   isStyleColor,
-  pixelColor,
   styleColorNames,
   validateColorInput,
   validateRequiredInputs
@@ -70,8 +72,11 @@ import {
   queryInput,
   querySelect,
   requireInput,
-  requireSelect
-} from "./query.ts";
+  requireSelect,
+  validateColor,
+  validateRadius,
+  validateSpacing
+} from "@octolo/js-builder";
 import {
   childList,
   cloneRootAppearance,
@@ -179,16 +184,30 @@ export function createOverlayBuilder(
   const radiusEl = query(container, "[data-radius]");
   const wrapLabelsEl = query(container, "[data-wrap-labels]");
   const closeOnMouseLeaveEl = query(container, "[data-close-on-mouse-leave]");
-  const dialogEl = query(container, "[data-dialog]");
   const formEl = query(container, "[data-editor]");
   const deleteBtn = query(container, "[data-delete]");
   const editorTitle = query(container, "[data-editor-title]");
   const inlineActionsHost = query(container, "[data-inline-actions]");
-  if (!(dialogEl instanceof HTMLDialogElement) || !(formEl instanceof HTMLFormElement)) {
+  if (!(formEl instanceof HTMLFormElement)) {
     throw new TypeError("Missing builder dialog");
   }
-  const dialog = dialogEl;
   const form = formEl;
+  const overlayDialog: Dialog = createDialog(form, {
+    label: "Item",
+    closeOnBackdrop: true
+  });
+  overlayDialog.element.style.setProperty("--jso-dialog-width", "min(56rem, calc(100% - 2rem))");
+  const dialog = {
+    showModal() {
+      overlayDialog.open();
+    },
+    close() {
+      overlayDialog.close();
+    },
+    setAttribute(name: string, value: string) {
+      overlayDialog.element.setAttribute(name, value);
+    }
+  };
   appearanceFlagsForm = mountAppearanceFlagsForm(form);
   const themeSelect = requireSelect(themeSelectEl, "Missing theme controls");
   const sizeSelect = requireSelect(sizeSelectEl, "Missing theme controls");
@@ -201,64 +220,52 @@ export function createOverlayBuilder(
   configureContentMode(root, form, options.contentMode);
 
   function renderedBackground(background: string, overlay?: string): RGB {
-    const sample = document.createElement("span");
-    (menu?.element ?? root).append(sample);
-    sample.style.backgroundColor = background;
-    const resolvedBackground = getComputedStyle(sample).backgroundColor;
-    sample.style.backgroundColor = overlay ?? "";
-    const resolvedOverlay = overlay ? getComputedStyle(sample).backgroundColor : "";
-    sample.remove();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Unable to calculate palette colors");
-    context.fillStyle = colorScheme === "dark" || (colorScheme === "auto" && darkPreference.matches)
+    const host = menu?.element ?? root;
+    const backdrop = colorScheme === "dark" || (colorScheme === "auto" && darkPreference.matches)
       ? "#000000"
       : "#ffffff";
-    context.fillRect(0, 0, 1, 1);
-    context.fillStyle = resolvedBackground;
-    context.fillRect(0, 0, 1, 1);
-    if (resolvedOverlay) {
-      context.fillStyle = resolvedOverlay;
-      context.fillRect(0, 0, 1, 1);
-    }
-    const pixel = context.getImageData(0, 0, 1, 1).data;
-    return pixelColor(pixel);
+    const resolved = sampleCssBackground(background, host, backdrop);
+    if (!overlay) return resolved;
+    return sampleCssBackground(overlay, host, toHex(resolved));
   }
 
   function syncColorPicker(input: HTMLInputElement, colorValue = input.value): void {
     const sibling = input.parentElement?.querySelector("input[type='color']");
     const named = input.name
-      ? root.querySelector(`[data-color-for="${input.name}"]`)
+      ? (root.querySelector(`[data-color-for="${input.name}"]`)
+        ?? form.querySelector(`[data-color-for="${input.name}"]`))
       : null;
     const picker = sibling instanceof HTMLInputElement ? sibling : named;
     if (!(picker instanceof HTMLInputElement)) return;
     const value = colorValue.trim();
     picker.value = "#000000";
-    if (!value || !CSS.supports("color", value)) return;
-    const sample = document.createElement("span");
-    sample.style.color = value;
-    input.parentElement?.append(sample);
-    const color = getComputedStyle(sample).color;
-    sample.remove();
-    const rgb = color.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);
-    if (rgb) {
-      picker.value = `#${rgb.slice(1).map((component) => Number(component).toString(16).padStart(2, "0")).join("")}`;
+    if (!value) return;
+    try {
+      validateColor(value, "color");
+    } catch {
+      return;
     }
+    picker.value = toHex(sampleCssColor(value, input.parentElement ?? root));
   }
 
-  for (const input of root.querySelectorAll<HTMLInputElement>('.jsob-color-control input[type="text"]')) {
-    syncColorPicker(input);
+  for (const host of [root, form]) {
+    for (const input of host.querySelectorAll<HTMLInputElement>('.jsob-color-control input[type="text"]')) {
+      syncColorPicker(input);
+    }
   }
 
   function applyDocumentScheme(): void {
     if (colorScheme === "auto") {
       delete document.documentElement.dataset.jsoColorScheme;
+      delete document.documentElement.dataset.builderScheme;
       delete root.dataset.jsoColorScheme;
+      delete root.dataset.builderScheme;
       return;
     }
     document.documentElement.dataset.jsoColorScheme = colorScheme;
+    document.documentElement.dataset.builderScheme = colorScheme;
     root.dataset.jsoColorScheme = colorScheme;
+    root.dataset.builderScheme = colorScheme;
   }
 
   function emitAppearance(): void {
@@ -375,9 +382,7 @@ export function createOverlayBuilder(
   }
 
   function setRadius(next?: string): void {
-    if (next !== undefined && !CSS.supports("border-radius", next)) {
-      throw new TypeError(`Invalid CSS border radius: ${next}`);
-    }
+    validateRadius(next);
     menu?.setRadius(next);
     radius = next;
     radiusInput.value = next ?? "";
@@ -932,17 +937,27 @@ export function createOverlayBuilder(
     };
   }
 
+  function validateBadgeColor(input: HTMLInputElement, name: string): boolean {
+    const value = input.value.trim();
+    let valid = true;
+    if (value) {
+      try {
+        validateColor(value, name);
+      } catch {
+        valid = false;
+      }
+    }
+    input.setCustomValidity(valid ? "" : "Enter a valid CSS color.");
+    if (valid) return true;
+    input.reportValidity();
+    return false;
+  }
+
   function validateBadgeColors(): boolean {
     for (const name of ["badgeColor", "badgeBackgroundColor"]) {
       const input = form.elements.namedItem(name);
       if (!(input instanceof HTMLInputElement)) throw new TypeError(`Missing ${name}`);
-      const value = input.value.trim();
-      const valid = !value || CSS.supports("color", value);
-      input.setCustomValidity(valid ? "" : "Enter a valid CSS color.");
-      if (!valid) {
-        input.reportValidity();
-        return false;
-      }
+      if (!validateBadgeColor(input, name)) return false;
     }
     return true;
   }
@@ -976,17 +991,6 @@ export function createOverlayBuilder(
     return form.querySelector<HTMLElement>("[data-appearance-overrides]");
   }
 
-  function readCssPx(value: unknown): number | undefined {
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
-      return value;
-    }
-    if (typeof value !== "string" || !value.trim()) return undefined;
-    const match = /^(\d*\.?\d+)\s*px$/i.exec(value.trim());
-    if (!match?.[1]) return undefined;
-    const px = Number(match[1]);
-    return Number.isFinite(px) ? px : undefined;
-  }
-
   function itemSpacing(
     item: EditableCommand | undefined,
     name: "padding" | "margin"
@@ -1002,7 +1006,14 @@ export function createOverlayBuilder(
     const input = root.querySelector<HTMLInputElement>(`[data-appearance="${name}"]`);
     if (!input) throw new TypeError(`Missing ${name}`);
     const value = input.value.trim();
-    const valid = !value || CSS.supports(name, value);
+    let valid = true;
+    if (value) {
+      try {
+        validateSpacing(value, name);
+      } catch {
+        valid = false;
+      }
+    }
     input.setCustomValidity(valid ? "" : `Enter valid CSS ${name}, for example 0.75rem 1rem.`);
     return valid && value ? value : undefined;
   }
@@ -1031,9 +1042,7 @@ export function createOverlayBuilder(
     );
     if (!borderWidth) throw new TypeError("Missing borderWidth");
     borderWidth.value = style.borderWidth === undefined ? "" : String(style.borderWidth);
-    for (const key of [
-      "background", "borderColor", "color", "hoverBackground", "hoverColor"
-    ] as const) {
+    for (const key of styleColorNames) {
       const control = root.querySelector<HTMLInputElement>(
         `[data-appearance-style="${key}"]`
       );
@@ -1067,7 +1076,7 @@ export function createOverlayBuilder(
     theme.value = overrides.theme ?? "";
     sizeControl.value = overrides.size ?? "";
     populateAppearanceSpacing(root, overrides);
-    const radius = readCssPx(overrides.radius);
+    const radius = appearancePresetRadiusPx(overrides.radius);
     radiusControl.value = radius === undefined ? "" : String(Math.round(radius));
     truncate.checked = overrides.wrapLabels !== true;
     closeLeave.checked = overrides.closeOnMouseLeave !== false;
@@ -1084,9 +1093,7 @@ export function createOverlayBuilder(
 
   function readAppearanceStyle(root: HTMLElement): MenuItemStyle {
     const style: MenuItemStyle = {};
-    for (const key of [
-      "background", "borderColor", "color", "hoverBackground", "hoverColor"
-    ] as const) {
+    for (const key of styleColorNames) {
       const value = root.querySelector<HTMLInputElement>(
         `[data-appearance-style="${key}"]`
       )?.value.trim();
@@ -1167,17 +1174,17 @@ export function createOverlayBuilder(
     const separator = type === "separator";
     const structural = heading || block || separator;
     syncEditorSectionAvailability(structural);
-    for (const field of root.querySelectorAll("[data-item-field]")) {
+    for (const field of form.querySelectorAll("[data-item-field]")) {
       if (field instanceof HTMLElement) field.hidden = structural;
     }
-    const labelField = query(container, "[data-label-field]");
+    const labelField = query(form, "[data-label-field]");
     if (labelField instanceof HTMLElement) labelField.hidden = block || separator;
     formLabel(form).required = heading || (!block && !separator && !options.contentMode);
     setFieldsHidden("[data-content-fields]", !options.contentMode || heading || separator);
-    const checkedField = query(container, "[data-checked-field]");
-    const fileInputField = query(container, "[data-file-input-field]");
-    const radioGroupField = query(container, "[data-radio-group-field]");
-    const inlineField = query(container, "[data-inline-field]");
+    const checkedField = query(form, "[data-checked-field]");
+    const fileInputField = query(form, "[data-file-input-field]");
+    const radioGroupField = query(form, "[data-radio-group-field]");
+    const inlineField = query(form, "[data-inline-field]");
     if (!(inlineField instanceof HTMLFieldSetElement)) throw new TypeError("Missing inline action controls");
     inlineField.disabled = structural;
     setFieldsHidden("[data-link-field]", type !== "action");
@@ -1188,7 +1195,7 @@ export function createOverlayBuilder(
   }
 
   function setFieldsHidden(selector: string, hidden: boolean): void {
-    for (const field of root.querySelectorAll(selector)) {
+    for (const field of form.querySelectorAll(selector)) {
       if (field instanceof HTMLElement) field.hidden = hidden;
     }
   }
@@ -1367,7 +1374,9 @@ export function createOverlayBuilder(
     const value =
       submitter instanceof HTMLButtonElement ? submitter.value : "cancel";
     if (value !== "save") {
+      event.preventDefault();
       resetEditorSession();
+      dialog.close();
       return;
     }
     if (editingRoot) {
@@ -1438,11 +1447,12 @@ export function createOverlayBuilder(
 
   function updateRadiusInput(): void {
     const value = radiusInput.value.trim();
-    if (value && !CSS.supports("border-radius", value)) {
+    try {
+      if (value) validateRadius(value);
+      setRadius(value || undefined);
+    } catch {
       radiusInput.setCustomValidity("Enter a valid CSS border radius.");
       radiusInput.reportValidity();
-    } else {
-      setRadius(value || undefined);
     }
   }
 
@@ -1516,11 +1526,13 @@ export function createOverlayBuilder(
     if (appearanceOverridesRoot()?.contains(target)) commitAppearanceOverrides();
   }
 
-  root.addEventListener("change", (event) => {
+  const onEditorHostChange = (event: Event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
     handleRootChange(target);
-  });
+  };
+  root.addEventListener("change", onEditorHostChange);
+  form.addEventListener("change", onEditorHostChange);
 
   form.addEventListener("input", (event) => {
     const target = event.target;
@@ -1543,9 +1555,17 @@ export function createOverlayBuilder(
       `[data-appearance="${name}"]`
     );
     appearanceInput?.addEventListener("input", () => {
+      const spacing = appearanceInput.value.trim();
+      let valid = true;
+      if (spacing) {
+        try {
+          validateSpacing(spacing, name);
+        } catch {
+          valid = false;
+        }
+      }
       appearanceInput.setCustomValidity(
-        !appearanceInput.value.trim() || CSS.supports(name, appearanceInput.value.trim())
-          ? "" : `Enter valid CSS ${name}, for example 0.75rem 1rem.`
+        valid ? "" : `Enter valid CSS ${name}, for example 0.75rem 1rem.`
       );
     });
   }
@@ -1599,6 +1619,7 @@ export function createOverlayBuilder(
     }
   }
   container.addEventListener("click", onContainerClick);
+  form.addEventListener("click", onContainerClick);
 
   applyDocumentScheme();
   redraw();
@@ -1630,11 +1651,15 @@ export function createOverlayBuilder(
       if (appearanceFlagsForm) destroyForm(appearanceFlagsForm);
       appearanceFlagsForm = null;
       container.removeEventListener("click", onContainerClick);
+      form.removeEventListener("click", onContainerClick);
+      root.removeEventListener("change", onEditorHostChange);
+      form.removeEventListener("change", onEditorHostChange);
       darkPreference.removeEventListener("change", onSystemColorSchemeChange);
       for (const unbind of previewBindings) unbind();
       previewBindings = [];
       menu?.destroy();
       menu = null;
+      overlayDialog.destroy();
       container.innerHTML = "";
       if (previousDocumentScheme === undefined) {
         delete document.documentElement.dataset.jsoColorScheme;
