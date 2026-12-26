@@ -1,6 +1,6 @@
 {
   "name": "@octolo/js-overlay-react",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "React hooks and components for js-overlay menus, tooltips, and discovery.",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "dist"
   ],
   "dependencies": {
-    "@octolo/js-overlay": "^0.8.5"
+    "@octolo/js-overlay": "^0.8.6"
   },
   "peerDependencies": {
     "react": ">=18",

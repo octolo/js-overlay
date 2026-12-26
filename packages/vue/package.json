@@ -1,6 +1,6 @@
 {
   "name": "@octolo/js-overlay-vue",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Vue components, composables, and directives for js-overlay menus and tooltips.",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "dist"
   ],
   "dependencies": {
-    "@octolo/js-overlay": "^0.8.5"
+    "@octolo/js-overlay": "^0.8.6"
   },
   "peerDependencies": {
     "vue": ">=3.4"

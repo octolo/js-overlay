@@ -1,6 +1,6 @@
 {
   "name": "@octolo/js-overlay-web-component",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Custom element wrapper for js-overlay context menus.",
   "repository": {
     "type": "git",
@@ -22,7 +22,7 @@
     "browser"
   ],
   "dependencies": {
-    "@octolo/js-overlay": "^0.8.5"
+    "@octolo/js-overlay": "^0.8.6"
   },
   "license": "MIT",
   "sideEffects": true
