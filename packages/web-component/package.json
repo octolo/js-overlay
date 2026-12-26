@@ -1,7 +1,7 @@
 {
   "name": "@octolo/js-overlay-web-component",
   "version": "0.8.5",
-  "description": "Web Component wrapper for js-overlay.",
+  "description": "Custom element wrapper for js-overlay context menus.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/octolo/js-overlay.git",

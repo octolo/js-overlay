@@ -1,7 +1,7 @@
 {
   "name": "@octolo/js-overlay-react",
   "version": "0.8.5",
-  "description": "React wrapper for js-overlay.",
+  "description": "React hooks and components for js-overlay menus, tooltips, and discovery.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/octolo/js-overlay.git",

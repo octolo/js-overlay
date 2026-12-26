@@ -1,7 +1,7 @@
 {
   "name": "@octolo/js-overlay-builder",
   "version": "0.8.5",
-  "description": "Visual config builder for js-overlay.",
+  "description": "Visual builder and preset browser for configuring js-overlay components.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/octolo/js-overlay.git",

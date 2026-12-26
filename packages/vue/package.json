@@ -1,7 +1,7 @@
 {
   "name": "@octolo/js-overlay-vue",
   "version": "0.8.5",
-  "description": "Vue wrapper for js-overlay.",
+  "description": "Vue components, composables, and directives for js-overlay menus and tooltips.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/octolo/js-overlay.git",
